@@ -379,7 +379,7 @@ for (const k of ['basic', 'lambert', 'phong', 'standard', 'physical', 'points', 
 
 const canvas = $('gl');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
-let pixelRatio = Math.min(devicePixelRatio, 1.5);
+let pixelRatio = Math.min(devicePixelRatio, 2);
 renderer.setPixelRatio(pixelRatio);
 renderer.outputEncoding = THREE.sRGBEncoding;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -430,7 +430,9 @@ function setAtmosphere(Hd) {
 // post-processing: bloom for sun, spray and glints, then grade and vignette
 let composer = null, bloom = null;
 try {
-  const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType });
+  const ms = renderer.capabilities.isWebGL2 && THREE.WebGLMultisampleRenderTarget; // smooth edges (MSAA) even with post-processing
+  const rt = ms ? new THREE.WebGLMultisampleRenderTarget(4, 4, { type: THREE.HalfFloatType }) : new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType });
+  if (ms) rt.samples = 4;
   composer = new THREE.EffectComposer(renderer, rt);
   composer.addPass(new THREE.RenderPass(scene, camera));
   bloom = new THREE.UnrealBloomPass(new THREE.Vector2(256, 256), .55, .6, .78);
@@ -663,7 +665,7 @@ function canopyGeo(kind) {
   return g;
 }
 const leafTexR = tex('a/leaves.png', true);
-const leafMat = new THREE.MeshStandardMaterial({ map: leafTexR, alphaTest: .4, side: THREE.DoubleSide, vertexColors: true, roughness: .75, envMapIntensity: .7 });
+const leafMat = new THREE.MeshStandardMaterial({ map: leafTexR, alphaTest: .4, alphaToCoverage: true, side: THREE.DoubleSide, vertexColors: true, roughness: .75, envMapIntensity: .7 });
 leafMat.onBeforeCompile = sh => {
   sh.uniforms.uTime = uTime;
   sh.vertexShader = 'uniform float uTime;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
@@ -730,7 +732,7 @@ for (const name of ['fern_02', 'grass_medium_01', 'rock_moss_set_01', 'rock_moss
       geo.computeBoundingBox(); const bb = geo.boundingBox;
       geo.translate(-(bb.min.x + bb.max.x) / 2, -bb.min.y, -(bb.min.z + bb.max.z) / 2);
       const m = o.material;
-      if (m.alphaTest) { m.alphaTest = .45; m.side = THREE.DoubleSide; m.transparent = false; }
+      if (m.alphaTest) { m.alphaTest = .45; m.alphaToCoverage = true; m.side = THREE.DoubleSide; m.transparent = false; }
       m.envMapIntensity = .7;
       parts.push({ name: o.name, geo, mat: m, tris: (geo.index ? geo.index.count : geo.attributes.position.count) / 3, h: bb.max.y - bb.min.y });
     });
@@ -1036,7 +1038,7 @@ function treeHit(p, v, F) {
 function outOfBounds(x, z) { const b = H.bounds; return x < b[0] || x > b[1] || z < b[2] || z > b[3]; }
 
 /* ---------- disc + trail ---------- */
-const discMesh = new THREE.Group();
+const discMesh = new THREE.Group(), _discN = new THREE.Vector3(0, 1, 0), UP_ = new THREE.Vector3(0, 1, 0);
 const discMat = new THREE.MeshPhysicalMaterial({ color: C(DISCS[0].color), roughness: .35, clearcoat: 1, clearcoatRoughness: .2 });
 {
   const body = new THREE.Mesh(new THREE.CylinderGeometry(.2, .22, .05, 36), discMat); body.castShadow = true; discMesh.add(body);
@@ -1239,6 +1241,7 @@ function launch(power, aimOff, bank, noComp, hMul, shake) {
   shot = { over, wob, aimErr, bankErr, intendedAim, pow: power, tgt: meter.target, reach: meter.reach, hMul: laDeg, hLbl: heightLabel(laDeg, d.la + 3 * power), aim: aimOff, bank, d0: distToBasket(), lie: { x: S.lie.x, z: S.lie.z }, passD: 1e9, passY: 0 };
   flight.p.set(S.lie.x, S.lie.y + 1.15, S.lie.z).addScaledVector(f, .4);
   discStart(flight, f, sp, laDeg, bankAngle(bank));
+  flight.prev.copy(flight.p); _discN.set(0, 1, 0);
   Object.assign(flight, { over, wob, disc: d, hits: 0, ground: false, inLeaves: false, t: 0, landed: null, maxY: flight.p.y });
   S.strokes++; mode = 'flight'; resetTrail(); trailPush(flight.p);
   camLerp = .05; sfx.whoosh();
@@ -1688,11 +1691,14 @@ function frame(now) {
     aimDots.forEach((d, i) => { d.visible = mode === 'aim'; d.position.set(S.lie.x, 0, S.lie.z).addScaledVector(f, 2.5 + i * 2.4); d.position.y = hAt(d.position.x, d.position.z) + .07; });
     shadow.visible = false;
   } else {
-    discMesh.position.copy(flight.p);
-    flight.spin += dt * 25 * (flight.landed || flight.ground ? 0 : 1);
-    discMesh.rotation.set(0, flight.spin, 0);
+    discMesh.position.lerpVectors(flight.prev, flight.p, mode === 'flight' ? clamp(acc / DT, 0, 1) : 1); // smooth between physics steps
+    flight.spin += dt * 14 * (flight.landed || flight.ground ? 0 : 1);
     const hv = new THREE.Vector3(flight.v.x, 0, flight.v.z);
-    if (hv.lengthSq() > 1e-4 && !flight.ground) discMesh.rotateOnWorldAxis(hv.normalize(), flight.bank * .7);
+    if (hv.lengthSq() > 1e-4 && !flight.ground) {
+      const nn = flight.n.clone().applyAxisAngle(hv.normalize(), flight.bank * .7).normalize();
+      _discN.lerp(nn, Math.min(1, dt * 10)).normalize(); // ease the tilt so it never snaps
+    } else _discN.lerp(UP_, Math.min(1, dt * 6)).normalize();
+    discMesh.quaternion.setFromUnitVectors(UP_, _discN); discMesh.rotateY(flight.spin);
     aimDots.forEach(d => d.visible = false);
     const g = hAt(flight.p.x, flight.p.z);
     shadow.visible = flight.p.y > g + .1; shadow.position.set(flight.p.x, g + .06, flight.p.z);
@@ -1726,7 +1732,7 @@ function frame(now) {
   if (composer) composer.render(); else renderer.render(scene, camera);
   drawPad();
   ftm = ftm * .95 + dt * .05;
-  if (++fc > 150 && ftm > .028 && pixelRatio > 1) { pixelRatio = Math.max(1, pixelRatio - .3); resize(); fc = 0; }
+  if (++fc > 150 && ftm > .028 && pixelRatio > 1.25) { pixelRatio = Math.max(1.25, pixelRatio - .25); resize(); fc = 0; }
 }
 
 /* ---------- persistence across reloads ---------- */
