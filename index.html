@@ -167,9 +167,9 @@ const G = 9.8, DT = 1 / 120, DISC_R = 0.15, FT = 3.281;
 
 /* ---------- discs ---------- */
 const DISCS = [
-  { id: 'driver', name: 'Driver', fn: [11, 5, -1, 2], turn: .12, max: 40, fade: .4, vt: 26, cl0: .04, cd0: .08, la: 5, color: '#e8613c' },
-  { id: 'mid', name: 'Mid', fn: [5, 5, -1, 1], turn: .1, max: 32, fade: .25, vt: 21, cl0: .05, cd0: .095, la: 6, color: '#2f8fd8' },
-  { id: 'putter', name: 'Putter', fn: [2, 3, 0, 1], turn: .03, max: 22, fade: .1, vt: 15, cl0: .07, cd0: .11, la: 8, color: '#ffd23f' }
+  { id: 'driver', name: 'Driver', fn: [11, 5, -1, 2], turn: .12, max: 40, fade: .4, vt: 26, cl0: .12, cd0: .05, cm0: -.0045, la: 5, color: '#e8613c' },
+  { id: 'mid', name: 'Mid', fn: [5, 5, -1, 1], turn: .1, max: 32, fade: .25, vt: 21, cl0: .13, cd0: .065, cm0: -.002, la: 6, color: '#2f8fd8' },
+  { id: 'putter', name: 'Putter', fn: [2, 3, 0, 1], turn: .03, max: 22, fade: .1, vt: 15, cl0: .14, cd0: .085, cm0: 0, la: 8, color: '#ffd23f' }
 ];
 
 /* ---------- noise ---------- */
@@ -1194,23 +1194,34 @@ let lastThrowTxt = '';
    Angle of attack grows as the disc slows and drops; past ~23 deg it stalls, and a nose-up disc falling
    flat gets pushed backward. Bank (from the swing's bend) turns the lift sideways for hooks; fade rolls
    the disc left as it slows, turn rolls it right while it is fast. */
-const AERO = { k: .5 * 1.225 * Math.PI * .107 * .107 / .177, cla: 1.6, cda: 1.2, a0: -.03, stall: .4, gain: 2.1, turn: .1 };
+const AERO = { rho: 1.225, S: Math.PI * .107 * .107, dia: .214, m: .175, cla: 1.4, cda: .9, a0: -.07, stall: .4, cma: .015 };
+AERO.dI = .25 * AERO.m * .107 * .107; // spin-axis minus tilt-axis moment of inertia (thin disc)
+const WIND0 = { x: 0, y: 0, z: 0 };
 function aeroCL(a, d) { const st = AERO.stall; if (a > st) return (d.cl0 + AERO.cla * st) * Math.max(.1, Math.cos(1.6 * (a - st))); if (a < -st) return (d.cl0 - AERO.cla * st) * Math.max(.1, Math.cos(1.6 * (a + st))); return d.cl0 + AERO.cla * a; }
+/* Physical disc flight (after Hummel's frisbee model and disc golf CFD studies):
+   - Air flows over and under the disc. Lift = q*S*CL(alpha), drag = q*S*CD(alpha), with q = 1/2 * rho * airspeed^2.
+     alpha (angle of attack) is the angle between the disc's plane and the oncoming air, so a nose-up disc gets
+     more lift and more drag; past ~23 degrees it stalls.
+   - Lift acts along the disc's own tilt, so a disc tilted right (anhyzer) curves right and one tilted left (hyzer)
+     curves left, and any tilt takes lift away from holding it up.
+   - The air also makes a pitching moment M = q*S*D*CM(alpha). Because the disc spins, the moment does not pitch it:
+     gyroscopic precession turns it into roll. Fast and flat (low alpha, CM < 0) it rolls right (turn);
+     slowing and dropping (alpha rising, CM > 0) it rolls left (fade). More spin means less roll.
+   - Wind changes the airspeed the disc feels: a headwind adds lift and turn, a tailwind takes lift away. */
 function airStep(F, d, damp) {
-  const v = F.v, n = F.n, sp = Math.hypot(v.x, v.y, v.z) || 1e-3, vx = v.x / sp, vy = v.y / sp, vz = v.z / sp;
+  const v = F.v, n = F.n, w = F.wind || WIND0, ux = v.x - w.x, uy = v.y - w.y, uz = v.z - w.z, sp = Math.hypot(ux, uy, uz) || 1e-3, vx = ux / sp, vy = uy / sp, vz = uz / sp;
   const dn = vx * n.x + vy * n.y + vz * n.z, a = Math.asin(clamp(-dn, -1, 1));
   let lx = n.x - dn * vx, ly = n.y - dn * vy, lz = n.z - dn * vz; const ll = Math.hypot(lx, ly, lz) || 1; lx /= ll; ly /= ll; lz /= ll;
-  const q = AERO.k * sp * sp, L = q * aeroCL(a, d) * damp, D = q * Math.min(1.2, d.cd0 + AERO.cda * (a - AERO.a0) ** 2) * (1 + (F.wob || 0) * .9);
-  const hs = Math.hypot(v.x, v.z) || 1e-3, ox = v.x / hs, oz = v.z / hs, rx = -oz, rz = ox, side = Math.max(0, L) * Math.sin(F.bank), cb = Math.cos(F.bank); // a banked disc tilts its lift sideways: it curves but loses height, like a real hyzer or turnover
-  v.x += (L * cb * lx - D * vx + side * rx) * DT; v.y += (L * cb * ly - D * vy - G) * DT; v.z += (L * cb * lz - D * vz + side * rz) * DT;
-  const h2 = Math.hypot(v.x, v.z); // the disc's tilt turns with its heading, so a hook can keep curling (skip when it stalls and drifts back)
-  if (hs > 3 && h2 > 3) { const nx2 = v.x / h2, nz2 = v.z / h2, dp = Math.atan2(ox * nz2 - oz * nx2, ox * nx2 + oz * nz2), c = Math.cos(dp), sn = Math.sin(dp), x = n.x, z = n.z; n.x = x * c - z * sn; n.z = x * sn + z * c; }
-  F.bank += (-d.fade * Math.max(0, 1 - sp / d.vt) + (d.turn ?? AERO.turn) * Math.max(0, sp / d.vt - 1) * (1 + 4 * (F.over || 0))) * DT; // overpowered discs turn over
-  if (F.wob) F.wob *= 1 - .35 * DT;
-  F.bank = Math.max(F.bank, Math.min(0, F.bank0) - d.fade * .15);
+  const q = .5 * AERO.rho * sp * sp, qa = q * AERO.S / AERO.m;
+  const L = qa * aeroCL(a, d) * damp, D = qa * Math.min(1.2, d.cd0 + AERO.cda * (a - AERO.a0) ** 2) * (1 + (F.wob || 0) * .9);
+  v.x += (L * lx - D * vx) * DT; v.y += (L * ly - D * vy - G) * DT; v.z += (L * lz - D * vz) * DT;
+  // gyroscopic roll from the pitching moment (overpowering an understable disc makes it turn over)
+  const cm = d.cm0 - .004 * (F.over || 0) + AERO.cma * a, roll = q * AERO.S * AERO.dia * cm / (Math.max(20, F.spin || 150) * AERO.dI) * damp;
+  if (roll) { _ax.set(vx, vy, vz); n.applyAxisAngle(_ax, roll * DT).normalize(); }
 }
+const _ax = new THREE.Vector3();
 function discSpeed(d, p) { return d.max * (.25 + .75 * p); } // keeps distance roughly proportional to power
-function bankAngle(b) { return Math.sign(b) * 1.0 * Math.abs(b) ** 1.5; } // swing bend -1..1 to bank, up to about 57 degrees
+function bankAngle(b) { return Math.sign(b) * .9 * Math.abs(b) ** 1.4; } // swing bend -1..1 to release tilt, up to about 50 degrees
 function launchAngle(power, la) { return (la == null ? DISCS[S.discIdx].la : la) + 3 * power; } // degrees
 const COMFORT = .85; // power above this is the red zone: more distance, less control
 function overpower(p) { return clamp((p - COMFORT) / (1 - COMFORT), 0, 1); }
@@ -1227,7 +1238,8 @@ function discStart(F, f, sp, laDeg, bank) {
   const la = laDeg * Math.PI / 180;
   F.v.set(f.x * Math.cos(la) * sp, Math.sin(la) * sp, f.z * Math.cos(la) * sp);
   F.n.set(-f.x * Math.sin(la), Math.cos(la), -f.z * Math.sin(la));
-  F.bank = F.bank0 = bank;
+  _ax.copy(F.v).normalize(); F.n.applyAxisAngle(_ax, bank).normalize(); // release tilt: positive = right side down (anhyzer, curves right)
+  F.bank = F.bank0 = 0; F.spin = 5.2 * sp * (1 - .4 * (F.wob || 0));
 }
 function launch(power, aimOff, bank, noComp, hMul, shake) {
   const d = DISCS[S.discIdx], over = overpower(power), wob = clamp((shake || 0) * .8 + over * .5, 0, 1);
@@ -1240,6 +1252,7 @@ function launch(power, aimOff, bank, noComp, hMul, shake) {
   const sp = discSpeed(d, power), f = fwd(h), laDeg = launchAngle(power, hMul); // swing length sets launch angle, power adds a little
   shot = { over, wob, aimErr, bankErr, intendedAim, pow: power, tgt: meter.target, reach: meter.reach, hMul: laDeg, hLbl: heightLabel(laDeg, d.la + 3 * power), aim: aimOff, bank, d0: distToBasket(), lie: { x: S.lie.x, z: S.lie.z }, passD: 1e9, passY: 0 };
   flight.p.set(S.lie.x, S.lie.y + 1.15, S.lie.z).addScaledVector(f, .4);
+  flight.over = over; flight.wob = wob;
   discStart(flight, f, sp, laDeg, bankAngle(bank));
   flight.prev.copy(flight.p); _discN.set(0, 1, 0);
   Object.assign(flight, { over, wob, disc: d, hits: 0, ground: false, inLeaves: false, t: 0, landed: null, maxY: flight.p.y });
@@ -1695,7 +1708,7 @@ function frame(now) {
     flight.spin += dt * 14 * (flight.landed || flight.ground ? 0 : 1);
     const hv = new THREE.Vector3(flight.v.x, 0, flight.v.z);
     if (hv.lengthSq() > 1e-4 && !flight.ground) {
-      const nn = flight.n.clone().applyAxisAngle(hv.normalize(), flight.bank * .7).normalize();
+      const nn = flight.n.clone();
       _discN.lerp(nn, Math.min(1, dt * 10)).normalize(); // ease the tilt so it never snaps
     } else _discN.lerp(UP_, Math.min(1, dt * 6)).normalize();
     discMesh.quaternion.setFromUnitVectors(UP_, _discN); discMesh.rotateY(flight.spin);
