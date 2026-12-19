@@ -1,0 +1,29 @@
+# Canyon Chains
+
+Phone/web preview of the disc golf game. Live test page: https://dopenuff.github.io/canyon-chains/
+
+## Who owns which files
+
+Two AI helpers work in this repo. To avoid editing the same file, each owns its own folder.
+
+| Area | Owner | Files |
+| --- | --- | --- |
+| Gameplay: physics, controls, scoring, HUD, camera, rules | Claude | `js/` |
+| Environments and art: terrain shapes, skins, props, lighting, materials, scenery | ChatGPT | `environments/`, `a/` (textures, models, sky) |
+| Page layout and script order | Claude | `index.html` |
+
+Rules:
+- ChatGPT changes look only. It doesn't change flight, controls or scoring.
+- In the hole files, keep the gameplay numbers as they are: `tee`, `basket`, `island`, `par`, `bounds`, `line`, `cap`, `pitch0`, `edge`. Terrain shape near the tee and island affects play, so ask before moving it.
+- Before pushing, pull the latest `main`. Each commit should leave the game working.
+- New art files go in `environments/` (code) or `a/` (images, models). Add a `<script>` tag for a new environment file in `index.html`, in the environments block before `js/courses.js`.
+
+## Load order
+
+The scripts are plain (non-module) files that share global names, so the order in `index.html` matters:
+
+`js/core.js` → `environments/holes-classic.js`, `horseshoe-island.js`, `waterfall-steps.js`, `playroom-command.js` → `js/courses.js` → `environments/lighting.js`, `materials.js` → `js/terrain.js` → `environments/scenery.js` → `js/world.js`, `game.js`, `physics.js`, `controls.js`, `camera.js`, `main.js`
+
+## Running locally
+
+Serve the folder with any static server, such as `npx http-server .`, and open `index.html`.

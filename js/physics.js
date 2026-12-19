@@ -1,0 +1,191 @@
+/* Throwing and disc flight physics. Owner: Claude. Do not change. */
+/* ---------- throwing ---------- */
+let lastThrowTxt = '';
+/* ---------- disc aerodynamics ----------
+   The disc keeps its attitude (gyroscopic), so lift is perpendicular to the airflow along the disc's normal.
+   Angle of attack grows as the disc slows and drops; past ~23 deg it stalls, and a nose-up disc falling
+   flat gets pushed backward. Bank (from the swing's bend) turns the lift sideways for hooks; fade rolls
+   the disc left as it slows, turn rolls it right while it is fast. */
+const AERO = { rho: 1.225, S: Math.PI * .107 * .107, dia: .214, m: .175, cla: 1.4, cda: .9, a0: -.07, stall: .4, cma: .004 };
+AERO.dI = .25 * AERO.m * .107 * .107; // spin-axis minus tilt-axis moment of inertia (thin disc)
+const WIND0 = { x: 0, y: 0, z: 0 };
+function aeroCL(a, d) { const st = AERO.stall; if (a > st) return (d.cl0 + AERO.cla * st) * Math.max(.1, Math.cos(1.6 * (a - st))); if (a < -st) return (d.cl0 - AERO.cla * st) * Math.max(.1, Math.cos(1.6 * (a + st))); return d.cl0 + AERO.cla * a; }
+/* Physical disc flight (after Hummel's frisbee model and disc golf CFD studies):
+   - Air flows over and under the disc. Lift = q*S*CL(alpha), drag = q*S*CD(alpha), with q = 1/2 * rho * airspeed^2.
+     alpha (angle of attack) is the angle between the disc's plane and the oncoming air, so a nose-up disc gets
+     more lift and more drag; past ~23 degrees it stalls.
+   - Lift acts along the disc's own tilt, so a disc tilted right (anhyzer) curves right and one tilted left (hyzer)
+     curves left, and any tilt takes lift away from holding it up.
+   - The air also makes a pitching moment M = q*S*D*CM(alpha). Because the disc spins, the moment does not pitch it:
+     gyroscopic precession turns it into roll. Fast and flat (low alpha, CM < 0) it rolls right (turn);
+     slowing and dropping (alpha rising, CM > 0) it rolls left (fade). More spin means less roll.
+   - Wind changes the airspeed the disc feels: a headwind adds lift and turn, a tailwind takes lift away. */
+function airStep(F, d, damp) {
+  const v = F.v, n = F.n, w = F.wind || WIND0, ux = v.x - w.x, uy = v.y - w.y, uz = v.z - w.z, sp = Math.hypot(ux, uy, uz) || 1e-3, vx = ux / sp, vy = uy / sp, vz = uz / sp;
+  const dn = vx * n.x + vy * n.y + vz * n.z, a = Math.asin(clamp(-dn, -1, 1));
+  let lx = n.x - dn * vx, ly = n.y - dn * vy, lz = n.z - dn * vz; const ll = Math.hypot(lx, ly, lz) || 1; lx /= ll; ly /= ll; lz /= ll;
+  const q = .5 * AERO.rho * sp * sp, qa = q * AERO.S / AERO.m;
+  const L = qa * aeroCL(a, d) * damp, D = qa * Math.min(1.2, d.cd0 + AERO.cda * (a - AERO.a0) ** 2) * (1 + (F.wob || 0) * .9);
+  v.x += (L * lx - D * vx) * DT; v.y += (L * ly - D * vy - G) * DT; v.z += (L * lz - D * vz) * DT;
+  // gyroscopic roll from the pitching moment (overpowering an understable disc makes it turn over)
+  const cm = d.cm0 - .004 * (F.over || 0) + AERO.cma * a, roll = q * AERO.S * AERO.dia * cm / (Math.max(20, F.spin || 150) * AERO.dI) * damp;
+  if (roll) {
+    const y0 = n.y; _ax.set(vx, vy, vz); n.applyAxisAngle(_ax, roll * DT).normalize();
+    // a real disc that fades hard hyzers out and drops; it doesn't keep rolling over into a sideways glide
+    if (n.y < .9 && n.y < y0 && F.fadeCap !== false) n.applyAxisAngle(_ax, -roll * DT).normalize();
+  }
+}
+const _ax = new THREE.Vector3();
+function discSpeed(d, p) { return d.max * (.25 + .75 * p); } // keeps distance roughly proportional to power
+function bankAngle(b) { return .9 * b; } // swing bend -1..1 to release tilt, up to about 50 degrees
+function launchAngle(power, la) { return (la == null ? DISCS[S.discIdx].la : la) + 3 * power; } // degrees
+const COMFORT = .85; // power above this is the red zone: more distance, less control
+function overpower(p) { return clamp((p - COMFORT) / (1 - COMFORT), 0, 1); }
+function gauss() { return (Math.random() + Math.random() + Math.random() - 1.5) / .87; }
+// smoothness of the upswing: 0 = clean, 1 = very shaky (direction changes that wiggle back and forth)
+function swingShake(st) {
+  const q = [st[0]]; for (const p of st) { const l = q[q.length - 1]; if (Math.hypot(p.x - l.x, p.y - l.y) >= 6) q.push(p); }
+  if (q.length < 5) return 0;
+  const an = []; for (let i = 1; i < q.length; i++) an.push(Math.atan2(q[i].y - q[i - 1].y, q[i].x - q[i - 1].x));
+  let j = 0, n = 0; for (let i = 2; i < an.length; i++) { const d1 = an[i - 1] - an[i - 2], d2 = an[i] - an[i - 1]; j += Math.abs(Math.atan2(Math.sin(d2 - d1), Math.cos(d2 - d1))); n++; }
+  return clamp((j / n - .08) / .35, 0, 1);
+}
+function discStart(F, f, sp, laDeg, bank, noseDeg) {
+  const la = laDeg * Math.PI / 180;
+  F.v.set(f.x * Math.cos(la) * sp, Math.sin(la) * sp, f.z * Math.cos(la) * sp);
+  const at = la + (noseDeg || 0) * Math.PI / 180; // disc attitude = launch angle + nose angle (nose up = more lift and drag)
+  F.n.set(-f.x * Math.sin(at), Math.cos(at), -f.z * Math.sin(at));
+  _ax.copy(F.v).normalize(); F.n.applyAxisAngle(_ax, bank).normalize(); // release tilt: positive = right side down (anhyzer, curves right)
+  F.bank = F.bank0 = 0; F.spin = 5.2 * sp * (1 - .4 * (F.wob || 0));
+}
+function launch(power, aimOff, bank, noComp, hMul, shake) {
+  const d = DISCS[S.discIdx], over = overpower(power), wob = clamp((shake || 0) * .8 + over * .5, 0, 1);
+  // execution errors: a clean, in-control throw flies as planned; overpowering or a shaky swing sprays it
+  const aimErr = gauss() * (.004 + over * .07 + wob * .03), bankErr = gauss() * (over * .25 + wob * .12) + (Math.random() < over * .5 ? over * .3 : 0);
+  // power x curve: the harder you throw a curved shot, the more violently an overpowered disc over-curves
+  const curveAmp = over * Math.abs(bank) * (.6 + .4 * Math.random());
+  const intendedAim = aimOff; aimOff += aimErr * (1 + Math.abs(bank)); bank = clamp(bank + bankErr + Math.sign(bank) * curveAmp, -1, 1);
+  const h = S.heading + aimOff + (noComp ? 0 : -bank * 0.5);
+  const sp = discSpeed(d, power), f = fwd(h), laDeg = clamp(launchAngle(power, hMul) + S.pitch * 57.3, -15, 75); // aim up or down by looking up or down // swing length sets launch angle, power adds a little
+  shot = { over, wob, aimErr, bankErr, intendedAim, pow: power, tgt: meter.target, reach: meter.reach, hMul: laDeg, hLbl: heightLabel(laDeg, d.la + 3 * power), aim: aimOff, bank, d0: distToBasket(), lie: { x: S.lie.x, z: S.lie.z }, passD: 1e9, passY: 0 };
+  flight.p.set(S.lie.x, S.lie.y + 1.15, S.lie.z).addScaledVector(f, .4);
+  flight.over = over; flight.wob = wob;
+  discStart(flight, f, sp, laDeg, bankAngle(bank), S.nose);
+  flight.prev.copy(flight.p); _discN.set(0, 1, 0);
+  Object.assign(flight, { over, wob, disc: d, hits: 0, ground: false, inLeaves: false, t: 0, landed: null, maxY: flight.p.y });
+  S.strokes++; mode = 'flight'; resetTrail(); trailPush(flight.p); S.thrown = true; $('hint').textContent = '';
+  camLerp = .05; sfx.whoosh();
+  const curveTxt = Math.abs(bank) < .12 ? 'straight' : `curve ${bank > 0 ? 'right' : 'left'} ${Math.round(Math.abs(bank) * 100)}%`;
+  lastThrowTxt = `Power ${Math.round(power * 100)}% · ${curveTxt}` + (ctrlMode === 'precision' && lastAim != null ? ` · launched ${Math.abs(Math.round(lastAim * 57.3))}° ${Math.round(lastAim * 57.3) === 0 ? 'dead straight' : lastAim > 0 ? 'right of aim' : 'left of aim'}` : '');
+  updateHud();
+}
+function physStep() {
+  const F = flight, p = F.p, v = F.v, d = F.disc;
+  F.t += DT; F.prev.copy(p);
+  if (!F.ground) {
+    airStep(F, d, F.hits ? .25 : 1);
+  } else {
+    const n0 = tNormal(p.x, p.z);
+    v.x += n0.x * G * 1.1 * DT; v.z += n0.z * G * 1.1 * DT;
+    const hs = Math.hypot(v.x, v.z), dec = 12 * DT * n0.y;
+    if (hs <= dec + .2 && n0.y > .88) { v.set(0, 0, 0); return finish('rest'); }
+    if (hs > dec) { v.x -= v.x / hs * dec; v.z -= v.z / hs * dec; } v.y = 0;
+  }
+  p.addScaledVector(v, DT);
+  F.maxY = Math.max(F.maxY, p.y);
+  const c = collide(p, DISC_R);
+  if (c) {
+    p.addScaledVector(c.n, c.depth);
+    const vn = v.dot(c.n);
+    if (vn < 0) { if (Math.abs(vn) > 2) sfx.thunk(); v.addScaledVector(c.n, -1.4 * vn).multiplyScalar(.5); F.hits++; F.bank *= .3; }
+  }
+  const dy = p.y - basketPos.y, bd = Math.hypot(p.x - basketPos.x, p.z - basketPos.z);
+  if (shot && bd < shot.passD) { shot.passD = bd; shot.passY = dy; }
+  if (bd < .48 && dy > .4 && dy < 1.55) return finish('chains');
+  const g = hAt(p.x, p.z);
+  if (g < H.wl && p.y < H.wl + .03) return finish('water');
+  if (!F.ground && p.y <= g + .05) {
+    const n = tNormal(p.x, p.z);
+    if (n.y < .7) {
+      p.copy(F.prev);
+      const vn = v.dot(n);
+      if (vn < 0) { if (Math.abs(vn) > 2) sfx.thunk(); v.addScaledVector(n, -1.4 * vn).multiplyScalar(.5); }
+      F.hits++; F.bank *= .3;
+      // push back out the way it came, never pop up onto the cliff
+      for (let k = 0; k < 10 && p.y < hAt(p.x, p.z) + .05; k++) { p.x += n.x * .2; p.z += n.z * .2; }
+      if (p.y < hAt(p.x, p.z) + .05) p.y = hAt(p.x, p.z) + .05;
+    } else {
+      p.y = g + .05;
+      if (v.y < -3 && !F.hits) { v.y *= -.2; v.multiplyScalar(.6); F.hits++; sfx.land(); }
+      else { F.ground = true; v.y = 0; v.multiplyScalar(.7); sfx.land(); }
+    }
+  }
+  if (F.ground) {
+    const n1 = tNormal(p.x, p.z);
+    if (n1.y < .7 && v.x * n1.x + v.z * n1.z < 0) {
+      // sliding into a cliff face: bounce off it instead of climbing it
+      p.x = F.prev.x; p.z = F.prev.z;
+      const hl = Math.hypot(n1.x, n1.z) || 1, nx = n1.x / hl, nz = n1.z / hl, vn = v.x * nx + v.z * nz;
+      v.x -= 1.5 * vn * nx; v.z -= 1.5 * vn * nz; v.multiplyScalar(.5);
+    }
+    p.y = hAt(p.x, p.z) + .05;
+  }
+  if (!F.ground && TREES.length) treeHit(p, v, F);
+  if (outOfBounds(p.x, p.z)) return finish('ob');
+  if (F.t > 40) return finish('rest');
+}
+let resultTimer = 0;
+function finish(kind) {
+  const F = flight; F.landed = kind; mode = 'result';
+  evaluateShot(kind);
+  const thrown = Math.hypot(F.p.x - S.lie.x, F.p.z - S.lie.z), drop = Math.round((S.lie.y - hAt(F.p.x, F.p.z)) * FT);
+  const stats = `${lastThrowTxt} · peak ${ft(F.maxY - S.lie.y)} ft`;
+  if (kind === 'chains') { sfx.chains(); F.p.set(basketPos.x, basketPos.y + .7, basketPos.z); resultTimer = setTimeout(holeDone, 1700); say('Chains!', `${ft(thrown)} ft · ${stats}`, 1700); return; }
+  if (H.island) {
+    const I = H.island, onI = kind !== 'water' && kind !== 'ob' && Math.hypot(F.p.x - I[0], F.p.z - I[1]) < I[2] && hAt(F.p.x, F.p.z) > I[3];
+    if (!onI) {
+      if (kind === 'water') sfx.splash();
+      S.strokes++;
+      say(kind === 'water' ? 'In the river' : 'Missed the island', 'Re-tee · +1 penalty', 2200);
+      resultTimer = setTimeout(() => nextLie({ x: H.tee[0], z: H.tee[1] }), 2200); return;
+    }
+  }
+  if (kind === 'water' || kind === 'ob') {
+    if (kind === 'water') sfx.splash();
+    S.strokes++;
+    say(kind === 'water' ? 'In the water' : 'Out of bounds', '+1 penalty · ' + stats, 2200);
+    resultTimer = setTimeout(() => nextLie(S.lie), 2200); return;
+  }
+  const g = hAt(F.p.x, F.p.z);
+  if (g > H.obH || collide(new THREE.Vector3(F.p.x, g + 1, F.p.z), .3)) {
+    S.strokes++; say('Out of bounds', 'Stuck up on the rocks · +1 penalty', 2200);
+    resultTimer = setTimeout(() => nextLie(S.lie), 2200); return;
+  }
+  if (Math.hypot(F.p.x - basketPos.x, F.p.z - basketPos.z) < 1.3) {
+    S.strokes++; sfx.chains(); say('Tap-in', stats, 1600); resultTimer = setTimeout(holeDone, 1600); return;
+  }
+  say(`${ft(thrown)} ft`, stats + (Math.abs(drop) > 6 ? ` · ${drop > 0 ? 'dropped' : 'climbed'} ${Math.abs(drop)} ft` : ''), 2000);
+  resultTimer = setTimeout(() => nextLie({ x: F.p.x, z: F.p.z }), 2000);
+}
+function nextLie(l) {
+  const cap = H.cap || 9; if (S.strokes >= cap) { S.strokes = cap; return holeDone(true); }
+  miniPath.push({ x: S.lie.x, z: S.lie.z }); S.prevLie = { ...S.lie }; setLie(l.x, l.z);
+  S.heading = headingTo(S.lie.x, S.lie.z);
+  mode = 'aim'; camLerp = .05; autoDisc(); updateHud(); snap();
+}
+const NAMES = { '-3': 'Albatross', '-2': 'Eagle', '-1': 'Birdie', '0': 'Par', '1': 'Bogey', '2': 'Double bogey', '3': 'Triple bogey' };
+function holeDone(capped) {
+  S.scores[S.hole] = S.strokes;
+  const diff = S.strokes - H.par;
+  $('cardT').textContent = S.strokes === 1 ? 'Ace!' : capped ? 'Picked up' : (NAMES[diff] || (diff > 0 ? '+' + diff : diff));
+  $('cardS').textContent = `${H.name}: ${S.strokes} throws on a par ${H.par}.`;
+  $('cardRows').innerHTML = HOLES.map((h, i) => `<tr><td>${i + 1}. ${h.name}</td><td>${h.par}</td><td>${S.scores[i] ?? '–'}</td></tr>`).join('')
+    + `<tr><th>Total</th><th>${HOLES.reduce((a, h) => a + h.par, 0)}</th><th>${S.scores.reduce((a, b) => a + (b || 0), 0)} (${rel(total())})</th></tr>`;
+  $('next').textContent = S.hole === HOLES.length - 1 ? 'Play again' : 'Next hole';
+  $('card').hidden = false; mode = 'card'; updateHud(); snap();
+}
+$('next').addEventListener('click', () => {
+  $('card').hidden = true;
+  if (S.hole === HOLES.length - 1) { S.scores = []; startHole(0); } else startHole(S.hole + 1);
+});
+
