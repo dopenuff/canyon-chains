@@ -10,12 +10,14 @@ Two AI helpers work in this repo. To avoid editing the same file, each owns its 
 | --- | --- | --- |
 | Gameplay: physics, controls, scoring, HUD, camera, rules | Claude | `js/` |
 | Environments and art: terrain shapes, skins, props, lighting, materials, scenery | ChatGPT | `environments/`, `a/` (textures, models, sky) |
+| Menu look: start menu, style and course pickers, scorecard, rotate and loading screens | ChatGPT | `environments/menu.css` |
 | Page layout and script order | Claude | `index.html` |
 
 Rules:
 - ChatGPT changes look only. It doesn't change flight, controls or scoring.
 - In the hole files, keep the gameplay numbers as they are: `tee`, `basket`, `island`, `par`, `bounds`, `line`, `cap`, `pitch0`, `edge`. Terrain shape near the tee and island affects play, so ask before moving it.
 - Before pushing, pull the latest `main`. Each commit should leave the game working.
+- Menu behavior (buttons, picking a style and course, the back button) lives in `js/main.js` and stays with Claude. `environments/menu.css` can restyle anything, but keep the element ids and classes the script uses (`#intro`, `#styles`, `#courses`, `#play`, `#card`, `#rot`, `.pick`, `.sty`, `.on`).
 - New art files go in `environments/` (code) or `a/` (images, models). Add a `<script>` tag for a new environment file in `index.html`, in the environments block before `js/courses.js`.
 
 ## Load order

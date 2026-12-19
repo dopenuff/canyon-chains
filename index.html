@@ -58,28 +58,6 @@ button:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
 #msg{position:absolute;left:50%;top:34%;transform:translate(-50%,-50%);font-weight:800;font-size:34px;text-align:center;text-shadow:0 2px 8px rgba(0,0,0,.6);pointer-events:none;opacity:0;transition:opacity .25s;white-space:nowrap}
 #msg small{display:block;font-size:15px;font-weight:600}
 #msg.show{opacity:1}
-.ov{position:absolute;inset:0;display:flex;align-items:safe center;overflow-y:auto;touch-action:pan-y;justify-content:center;padding:20px;background:rgba(42,22,8,.55);z-index:5}
-.ov[hidden]{display:none}
-.sheet{background:#fff7ec;color:var(--ink);border-radius:22px;padding:22px;max-width:380px;width:100%;box-shadow:0 20px 60px rgba(0,0,0,.4)}
-.sheet h1{font-size:40px;line-height:1.05;margin:0 0 4px;font-weight:800;color:#b8451f}
-.sheet h2{font-size:28px;line-height:1.05;margin:0 0 6px;font-weight:800;color:#b8451f}
-.sheet p{margin:0 0 14px}
-.steps{display:grid;gap:10px;margin:14px 0 18px;padding:0;list-style:none}
-.steps li{display:grid;grid-template-columns:54px minmax(0,1fr);gap:12px;align-items:center;font-size:15px}
-.steps svg{width:54px;height:54px;background:#f1dcc2;border-radius:12px}
-.sheet button{background:#b8451f;width:100%;font-size:18px}.sheet button:disabled{opacity:.6}
-table{width:100%;border-collapse:collapse;margin:8px 0 16px;font-size:15px}
-td,th{padding:6px 4px;text-align:left;border-bottom:1px solid #ecd6bb}
-td:last-child,th:last-child{text-align:right}
-@media (orientation:landscape) and (max-height:430px){
-  .sheet h1{font-size:26px;margin:0 0 4px}
-  .sheet p{font-size:14px;margin:0 0 8px}
-  .steps{gap:6px 12px !important}
-  .steps li{font-size:12.5px;line-height:1.3}
-  .steps svg{width:34px;height:34px}
-  #play{min-height:44px;margin-top:6px}
-  .ov{align-items:flex-start;padding-top:8px;padding-bottom:8px}
-}
 body.intro #fit,body.intro #fs,body.intro #nose{display:none}
 @media (orientation:landscape){
   #hud{padding:calc(env(safe-area-inset-top) + 8px) calc(env(safe-area-inset-right) + 12px) 0 calc(env(safe-area-inset-left) + 12px)}
@@ -92,32 +70,10 @@ body.intro #fit,body.intro #fs,body.intro #nose{display:none}
   #hint{text-align:left;max-width:300px;font-size:13px;margin-left:52px}
   #zone{height:62%}
   #msg{top:30%}
-  .ov{padding:10px calc(env(safe-area-inset-right) + 12px) 10px calc(env(safe-area-inset-left) + 12px)}
-  #intro .sheet{max-width:min(780px,100%);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);column-gap:18px;row-gap:6px;padding:16px 18px;align-items:center}
-  #intro .sheet h1{grid-column:1;grid-row:1;font-size:30px}
-  #intro .sheet p{grid-column:1;grid-row:2;font-size:14px;margin:0 0 6px}
-  #intro .sheet button{grid-column:1;grid-row:3}
-  #intro .steps{grid-column:2;grid-row:1 / span 3;grid-template-columns:1fr 1fr;margin:0;gap:10px}
-  #intro .steps li{grid-template-columns:36px minmax(0,1fr);gap:8px;font-size:12.5px;line-height:1.3}
-  #intro .steps svg{width:36px;height:36px;border-radius:9px}
-  #card .sheet,#rot .sheet{max-width:520px;padding:16px 18px;max-height:100%;overflow-y:auto}
-  #card table{margin:4px 0 10px;font-size:14px}
 }
-#rot{z-index:9}
-.pick{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:2px 0 6px}
-.pick span{font-size:12px;font-weight:800;opacity:.7;width:100%}
-.pick button{width:auto!important;flex:0 0 auto;margin:0!important;min-height:32px;font-size:13px;padding:0 12px;background:rgba(0,0,0,.08);color:inherit;border:2px solid transparent}
-.pick button.on{border-color:#b8451f;background:rgba(184,69,31,.14)}
-.pick button:disabled{opacity:.35}
-.pick button.sty{flex:1 1 0;min-height:0;padding:5px 8px 4px;border-radius:12px;display:flex;flex-direction:column;align-items:center;gap:2px}
-.pick button.sty b{font-size:12px}
-.pick button.sty svg{display:block;border-radius:8px}
-@media (orientation:landscape){#intro #styles{grid-column:1;grid-row:3;margin:0}#intro #courses{grid-column:1;grid-row:4;margin:0}#intro .sheet button#play{grid-column:1;grid-row:5}#intro .steps{grid-row:1 / span 5!important}}
-#rot .sheet{text-align:center}
-#rot svg{width:72px;height:72px;margin:4px auto 10px;display:block}
-#rot .alt{background:transparent;color:#b8451f;margin-top:6px}
 @media(prefers-reduced-motion:reduce){#msg{transition:none}}
 </style>
+<link rel="stylesheet" href="environments/menu.css">
 </head>
 <body class="intro"><div id="wrap"><div id="rail">scroll</div>
 <canvas id="gl"></canvas>
