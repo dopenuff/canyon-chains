@@ -46,8 +46,8 @@ const HS_CAVE_X = {
 const HS_REAL = Object.assign({}, HS_BASE, {
   name: 'Horseshoe Island', par: 2,
   tip: 'From the canyon rim down onto the butte in the river bend. Land on the island or re-tee.',
-  fog: ['#e8b48a', .0009], fogSun: '#ffb468', sunCol: '#ffc58a',
-  pal: { moss: .05 }, tint: { rock: [1.75, .86, .58], ground: [1.25, .92, .66], dry: .82, water: '#2f8a86' },
+  fog: ['#d8b49a', .0009], fogSun: '#ffd09a', sunCol: '#ffcc94',
+  pal: { moss: .05 }, tint: { rock: [1.75, .86, .58], ground: [1.42, .95, .62], dry: .92, water: '#167f89' },
   forest: { n: 70, scale: .45, palette: ['#5d6b34', '#6f7a3c', '#4f5e2e'] }
 });
 const HS_FANT = Object.assign({}, HS_BASE, {
