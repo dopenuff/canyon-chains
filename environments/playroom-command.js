@@ -17,32 +17,112 @@ const TOY = Object.assign({}, HS_BASE, {
   pal: { moss: 0 }, tint: { rock: [1.2, 1, .85], ground: [1.45, 1.3, 1.12], dry: 1, water: '#000000' },
   forest: { n: 0, palette: ['#ffffff'] }, noDress: true, toyRoom: true, falls: [], beams: []
 });
+// Lazy, shared resources. The menu can build this hole twice before its downloads finish.
+const playroomAssets = new Map();
 function toyRoom(Hd) {
   const g = new THREE.Group(), solids = [];
-  const M = (c, o) => new THREE.MeshStandardMaterial(Object.assign({ color: C(c), roughness: .7 }, o || {}));
-  const box = (w, h, d, x, y, z, m, solid, ry) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); if (ry) b.rotation.y = ry; b.castShadow = b.receiveShadow = true; g.add(b); if (solid) solids.push({ c: [x, y, z], h: [w / 2, h / 2, d / 2] }); return b; };
-  const cyl = (r0, r1, h, x, y, z, m, seg) => { const c = new THREE.Mesh(new THREE.CylinderGeometry(r0, r1, h, seg || 12), m); c.position.set(x, y, z); c.castShadow = c.receiveShadow = true; g.add(c); return c; };
-  // room shell (does not cast shadows, so the window light still reaches the floor)
-  const wallM = M('#7f8ea6', { roughness: .9 }), ceilM = M('#efe6d8', { roughness: .95 });
-  for (const [w, h, x, y, z, ry] of [[660, 420, 0, 210, -426, 0], [660, 420, 0, 210, 216, Math.PI], [650, 420, -326, 210, -105, Math.PI / 2], [650, 420, 326, 210, -105, -Math.PI / 2]]) {
-    const p = new THREE.Mesh(new THREE.PlaneGeometry(w, h), wallM); p.position.set(x, y, z); p.rotation.y = ry; p.receiveShadow = true; g.add(p);
+  const base = 'a/playroom/';
+  function cached(key, create) {
+    if (!playroomAssets.has(key)) playroomAssets.set(key, create());
+    return playroomAssets.get(key);
   }
-  const ceil = new THREE.Mesh(new THREE.PlaneGeometry(660, 650), ceilM); ceil.rotation.x = Math.PI / 2; ceil.position.set(0, 420, -105); g.add(ceil);
-  // window with warm light, curtains
-  const win = new THREE.Mesh(new THREE.PlaneGeometry(230, 150), new THREE.MeshBasicMaterial({ color: C('#ffe2a8'), fog: false })); win.position.set(40, 230, -425); g.add(win);
-  const frameM = M('#f4efe6');
-  box(240, 8, 6, 40, 151, -423, frameM); box(240, 8, 6, 40, 309, -423, frameM); box(8, 160, 6, -76, 230, -423, frameM); box(8, 160, 6, 156, 230, -423, frameM); box(6, 150, 5, 40, 230, -422, frameM); box(230, 6, 5, 40, 230, -422, frameM);
-  const curM = M('#2f4f86', { side: THREE.DoubleSide });
-  for (const cx of [-110, 190]) { const c = new THREE.Mesh(new THREE.PlaneGeometry(60, 220), curM); c.position.set(cx, 215, -420); g.add(c); }
-  // dresser you stand on, with a helmet and binoculars on top
-  const wood = M('#7a4526', { roughness: .55 }), woodD = M('#5e341c', { roughness: .6 });
-  box(92, 120, 48, 0, 60, 127.6, wood); box(96, 3, 52, 0, 120.4, 127.6, woodD);
-  for (const y of [25, 60, 95]) { box(84, 28, 1, 0, y, 103.2, woodD); cyl(1.5, 1.5, 2, -20, y, 102.5, M('#d9b25a', { metalness: .8, roughness: .3 })).rotation.x = Math.PI / 2; }
-  const helm = new THREE.Mesh(new THREE.SphereGeometry(9, 20, 12, 0, 6.3, 0, Math.PI / 2), M('#4d5a2e')); helm.position.set(-26, 121.9, 116); helm.castShadow = true; g.add(helm);
-  for (const dx of [-3.2, 3.2]) cyl(2.6, 2.6, 9, 30 + dx, 124.5, 114, M('#1c1c1e', { roughness: .4 })).rotation.x = Math.PI / 2;
-  // bed
-  box(146, 40, 266, -195, 20, -170, wood, true); box(140, 16, 258, -195, 48, -170, M('#3a5a8c'), true);
-  box(100, 14, 40, -195, 62, -278, M('#f1ede4')); box(150, 60, 8, -195, 70, -302, wood, true);
+  function texture(file, repeats) {
+    return cached(file, () => {
+      const map = tex(base + file, true);
+      map.repeat.setScalar(repeats);
+      return map;
+    });
+  }
+  const M = (color, opts) => new THREE.MeshStandardMaterial({color:C(color), roughness:.83, ...opts});
+  function mesh(geo, mat, x, y, z, angle = 0) {
+    const m = new THREE.Mesh(geo, mat);
+    m.position.set(x,y,z); m.rotation.y = angle;
+    m.receiveShadow = true;
+    g.add(m);
+    return m;
+  }
+  function model(name, w,h,d, x,y,z, angle = 0, paint) {
+    const key = name + '.glb';
+    cached(key, () => gltfLoader.loadAsync(base + key).then(({scene}) => {
+      const bounds = new THREE.Box3().setFromObject(scene);
+      const pivot = bounds.getCenter(new THREE.Vector3());
+      pivot.y = bounds.min.y;
+      scene.position.sub(pivot);
+      scene.traverse(o => {
+        if (o.isMesh) o.castShadow = o.receiveShadow = true;
+      });
+      return {scene, size:bounds.getSize(new THREE.Vector3())};
+    }).catch(err => {
+      playroomAssets.delete(key);
+      console.warn(key, err);
+    })).then(asset => {
+      if (!asset || !g.parent) return;
+      const root = new THREE.Group(), copy = asset.scene.clone();
+      if (paint) copy.traverse(o => { if (o.isMesh) o.material = paint; });
+      root.add(copy);
+      root.scale.set(w,h,d).divide(asset.size);
+      root.position.set(x,y,z);
+      root.rotation.y = angle;
+      g.add(root);
+    });
+  }
+  // buildTerrain has already populated TG. Only hide its outdoor rock shader.
+  world.children.find(o => o.material === landMat).visible = false;
+  SUN_DIR.set(.29,.79,-1).normalize();
+  fogUniforms.uSunDir.value.copy(SUN_DIR);
+  sun.intensity = 1.85;
+  hemi.intensity = 1.05;
+  hemi.groundColor.copy(C('#d9ad86'));
+  // Bake window panes and contact shading into one static carpet vertex grid.
+  const floor = new THREE.PlaneGeometry(654,644,116,116);
+  floor.rotateX(-Math.PI/2); floor.translate(0,0,-105);
+  const pos = floor.attributes.position, colors = [];
+  const fade = t => THREE.MathUtils.smoothstep(t,0,1);
+  const contacts = [];
+  function contact(x,z,w,d) { contacts.push([x,z,w,d]); }
+  const carpet = texture('carpet.jpg',5);
+  mesh(floor,M('#fff7ef',{map:carpet,vertexColors:true}),0,0,0);
+  const walnut = M('#c58f65',{map:texture('walnut.jpg',2),roughness:.72});
+  const ivory = M('#fff2d9');
+  const trim = (w,h,d,x,y,z,m=ivory) => mesh(new THREE.BoxGeometry(w,h,d),m,x,y,z);
+  for (const [x,z,angle] of [[0,-426,0],[0,216,Math.PI],[-326,-105,Math.PI/2],[326,-105,-Math.PI/2]]) {
+    const plaster = new THREE.PlaneGeometry(660,420,32,24);
+    const points = plaster.attributes.position, shade = [];
+    for (let i=0; i<points.count; i++) {
+      const u = points.getX(i), v = points.getY(i);
+      const edge = Math.min(330-Math.abs(u),210-Math.abs(v));
+      const light = .38+.48*fade(edge/55)+(z === -426 ?
+        .48*Math.exp(-(((u-86)/165)**2+((v-20)/140)**2)) : 0);
+      shade.push(light,light,light);
+    }
+    plaster.setAttribute('color',new THREE.Float32BufferAttribute(shade,3));
+    mesh(plaster,M('#8099aa',{vertexColors:true}),x,210,z,angle);
+    for (const [y,h,d] of [[9,18,5],[19,3,7],[413,14,12]]) {
+      trim(660,h,d,x,y,z).rotation.y = angle;
+    }
+  }
+  mesh(new THREE.PlaneGeometry(660,650),ivory,0,420,-105).rotation.x = Math.PI/2;
+  mesh(new THREE.PlaneGeometry(230,150),new THREE.MeshBasicMaterial({color:new THREE.Color(3,2.65,2),fog:false}),86,230,-425);
+  for (const x of [-30,86,202]) trim(6,162,10,x,230,-421);
+  for (const y of [154,230,306]) trim(238,6,10,86,y,-421);
+  trim(260,6,26,86,149,-415,walnut);
+  const fabric = M('#405979',{side:THREE.DoubleSide,map:carpet});
+  for (const x of [-55,227]) {
+    const curtain = new THREE.PlaneGeometry(74,268,64,8), p = curtain.attributes.position;
+    for (let i=0;i<p.count;i++) {
+      const u = p.getX(i), v = p.getY(i);
+      p.setXYZ(i,u*(1-v*.001),v+Math.cos(u*.5),7*Math.sin(u*.5)+.018*v);
+    }
+    curtain.computeVertexNormals();
+    mesh(curtain,fabric,x,190,-399);
+  }
+  // Collision records retain the original order and dimensions.
+  model('drawer_cabinet',92,118,48,0,0,127.6,Math.PI);
+  trim(94,2,47.6,0,119,127.6,walnut);
+  contact(0,128,55,34);
+  model('GothicBed_01',146,100,268,-195,0,-172);
+  contact(-195,-170,85,145);
+  solids.push({c:[-195,20,-170],h:[73,20,133]}, {c:[-195,48,-170],h:[70,8,129]}, {c:[-195,70,-302],h:[75,30,4]});
   // star helipad rug
   { const cv = document.createElement('canvas'); cv.width = cv.height = 512; const x = cv.getContext('2d'), c = 256;
     x.fillStyle = '#2f4a22'; x.beginPath(); x.arc(c, c, 254, 0, 6.3); x.fill();
@@ -50,43 +130,68 @@ function toyRoom(Hd) {
     x.strokeStyle = '#f0c22c'; x.lineWidth = 16; x.beginPath(); x.arc(c, c, 178, 0, 6.3); x.stroke();
     x.fillStyle = '#f4f1e8'; x.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 58 : 150; x.lineTo(c + Math.cos(a) * r, c + Math.sin(a) * r); } x.closePath(); x.fill();
     const t = new THREE.CanvasTexture(cv); t.encoding = THREE.sRGBEncoding; t.anisotropy = 8;
-    const rug = new THREE.Mesh(new THREE.CircleGeometry(34, 64), new THREE.MeshStandardMaterial({ map: t, roughness: .95 })); rug.rotation.x = -Math.PI / 2; rug.position.set(-4, .66, -127); rug.receiveShadow = true; g.add(rug); }
-  // sandbags around the pad
-  const bagM = M('#c7a26a', { roughness: .95 });
-  for (let i = 0; i < 30; i++) { const a = -2.6 + i * .085 + (i > 14 ? 1.4 : 0), r = 42; box(7, 3.4, 4, -4 + Math.cos(a) * r, 1.7 + (i % 2) * 3.2, -127 + Math.sin(a) * r, bagM, false, -a); }
-  // watchtowers with lamps
-  const lampM = new THREE.MeshStandardMaterial({ color: C('#ffd27a'), emissive: C('#ffb84a'), emissiveIntensity: 2.2 });
-  for (const a of [-2.3, -.75, .9]) {
-    const tx = -4 + Math.cos(a) * 55, tz = -127 + Math.sin(a) * 55;
-    for (const [lx, lz] of [[-4, -4], [4, -4], [-4, 4], [4, 4]]) cyl(.7, .9, 36, tx + lx, 18, tz + lz, woodD, 6);
-    box(12, 1.5, 12, tx, 36, tz, wood); box(9, 6, 9, tx, 40, tz, M('#8a5a32')); const l = new THREE.Mesh(new THREE.SphereGeometry(2.2, 12, 8), lampM); l.position.set(tx, 44.5, tz); g.add(l);
-    solids.push({ c: [tx, 22, tz], h: [6, 22, 6] });
+    const rug = new THREE.Mesh(new THREE.CircleGeometry(34, 64), new THREE.MeshStandardMaterial({ map: t, bumpMap: carpet, bumpScale: .08, roughness: .95 })); rug.rotation.x = -Math.PI / 2; rug.position.set(-4, .66, -127); rug.receiveShadow = true; g.add(rug); }
+  const olive = M('#58643d',{roughness:.48});
+  const steel = M('#364147',{roughness:.52,metalness:.28});
+  const ochre = M('#b48742',{roughness:.68});
+  for (const a of [-2.3,-.75,.9]) {
+    const x = -4+Math.cos(a)*55, z = -127+Math.sin(a)*55;
+    model('wood-structure-high',12,35,12,x,0,z,0,walnut);
+    model('weapon-turret',12,9,12,x,35,z,-a,steel);
+    contact(x,z,9,9);
+    solids.push({c:[x,22,z],h:[6,22,6]});
   }
-  // flags
-  for (const [fx, fz] of [[-30, -170], [25, -172]]) { cyl(.5, .5, 40, fx, 20, fz, M('#9a9a9a', { metalness: .6 })); const f = new THREE.Mesh(new THREE.PlaneGeometry(10, 6), M('#d62a1e', { side: THREE.DoubleSide })); f.position.set(fx + 5, 37, fz); g.add(f); }
-  // tanks and jeeps
-  const tankM = M('#4c5b2c', { roughness: .6 });
-  for (const [tx, tz, ry] of [[70, -60, .6], [-70, -40, -.4], [95, -150, 1.4], [40, 20, .2]]) {
-    const b = box(22, 8, 14, tx, 5, tz, tankM, true, ry); const t = box(11, 6, 9, tx, 12, tz, tankM, false, ry);
-    const gun = cyl(.9, .9, 16, tx + Math.cos(-ry) * 9, 12.5, tz + Math.sin(-ry) * 9, tankM, 8); gun.rotation.z = Math.PI / 2; gun.rotation.y = ry;
+  for (const [x,z,angle] of [[70,-60,.6],[-70,-40,-.4],[95,-150,1.4],[40,20,.2]]) {
+    model('truck-green',14,10,22,x,0,z,angle+Math.PI/2);
+    model('weapon-turret',9,6,11,x,9,z,angle+Math.PI/2,olive);
+    contact(x,z,14,10);
+    solids.push({c:[x,5,z],h:[11,4,7]});
   }
-  // crates and toy blocks
-  const crateM = M('#8b6a3c', { roughness: .85 });
-  for (const [cx, cz, sz] of [[-60, 60, 16], [-42, 70, 12], [110, 40, 18], [125, 55, 13], [60, -205, 14], [-80, -210, 12]]) box(sz, sz, sz, cx, sz / 2, cz, crateM, true, cx * .01);
-  const bc = ['#e8402c', '#2f7fe0', '#f2c230', '#3cb04a', '#e85fb0'];
-  for (let i = 0; i < 16; i++) { const bx = -150 + (i % 8) * 9 + (i > 7 ? 4 : 0), bz = 40 + Math.floor(i / 8) * 10, y = i > 12 ? 10.5 : 3.5; box(7, 7, 7, bx, y, bz, M(bc[i % bc.length], { roughness: .4 }), false, i * .3); }
-  // soccer ball and toy box
-  { const ball = new THREE.Mesh(new THREE.IcosahedronGeometry(22, 1), M('#f4f4f0', { roughness: .5, flatShading: true })); ball.position.set(-110, 22, -10); ball.castShadow = true; g.add(ball); solids.push({ c: [-110, 22, -10], h: [18, 18, 18] }); }
-  box(70, 50, 50, 260, 25, -330, M('#2a63c9', { roughness: .4 }), true);
-  // army men
-  const manM = M('#5c7a2e', { roughness: .6 });
-  for (let i = 0; i < 46; i++) {
-    const a = Math.random() * 6.3, r = 60 + Math.random() * 150, mx = -4 + Math.cos(a) * r, mz = -127 + Math.sin(a) * r;
-    if (mz > 95 || Math.abs(mx) > 300) continue;
-    cyl(.55, .7, 2.6, mx, 1.3, mz, manM, 6); const hd = new THREE.Mesh(new THREE.SphereGeometry(.55, 8, 6), manM); hd.position.set(mx, 3.05, mz); g.add(hd);
+  for (const [x,z,s] of [[-60,60,16],[-42,70,12],[110,40,18],[125,55,13],[60,-205,14],[-80,-210,12]]) {
+    model('crate-medium',s,s,s,x,0,z,x*.01,ochre);
+    contact(x,z,s*.8,s*.8);
+    solids.push({c:[x,s/2,z],h:[s/2,s/2,s/2]});
   }
-  // window light pool on the floor
-  const pool = new THREE.PointLight(C('#ffc98a'), 1.4, 700, 1.2); pool.position.set(40, 260, -330); g.add(pool);
+  // Place twelve dark leather patches along the vertices of an icosahedron.
+  const ball = new THREE.SphereGeometry(22,64,40), bp = ball.attributes.position;
+  const poles = new THREE.IcosahedronGeometry(1).attributes.position, panels = [];
+  const v = new THREE.Vector3(), axis = new THREE.Vector3();
+  for (let i=0;i<bp.count;i++) {
+    v.fromBufferAttribute(bp,i).normalize();
+    let nearest = 0;
+    for (let j=0;j<poles.count;j++) nearest = Math.max(nearest,v.dot(axis.fromBufferAttribute(poles,j)));
+    const shade = nearest>.932 ? .025 : .87;
+    panels.push(shade,shade,shade);
+  }
+  ball.setAttribute('color',new THREE.Float32BufferAttribute(panels,3));
+  mesh(ball,M('#fff5de',{vertexColors:true}),-110,22,-10).castShadow = true;
+  contact(-110,-10,19,19);
+  solids.push({c:[-110,22,-10],h:[18,18,18]});
+  model('crate-medium',70,50,50,260,0,-330,0,olive);
+  contact(260,-330,44,34);
+  solids.push({c:[260,25,-330],h:[35,25,25]});
+  model('SchoolDesk_01',120,110,80,258,0,-180,-Math.PI/2);
+  model('SchoolChair_01',61,119,62,189,0,-161,1.9);
+  contact(258,-180,54,72); contact(189,-161,38,39);
+  for (const side of [-1,1]) {
+    for (let i=0;i<5;i++) {
+      const x = -4+side*(44+i*3), z = -120+i*7;
+      model('soldier',5,7,2.6,x,0,z,-side*.65,olive);
+      contact(x,z,3,2);
+    }
+  }
+  for (let i=0;i<pos.count;i++) {
+    const x = pos.getX(i), z = pos.getZ(i), u = x+.29*(z+426)-86, v = .79*(z+426)-230;
+    const panes = fade((115-Math.abs(u))/10)*fade((75-Math.abs(v))/10)
+      *fade((Math.abs(u)-1)/6)*fade((Math.abs(v)-1)/6);
+    let ao = .58+.42*fade(Math.min(326-Math.abs(x),321-Math.abs(z+105))/38);
+    for (const [cx,cz,w,d] of contacts) {
+      const r = ((x-cx)/w)**2+((z-cz)/d)**2;
+      ao *= .32+.68*fade(r/1.55);
+    }
+    colors.push(ao*(.48+1.35*panes),ao*(.54+1.09*panes),ao*(.65+.72*panes));
+  }
+  floor.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
   obs.push(...solids);
   return g;
 }
