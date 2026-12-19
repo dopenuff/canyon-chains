@@ -26,12 +26,24 @@ canvas{display:block}
 #dist{position:absolute;left:14px;top:calc(env(safe-area-inset-top) + 84px);font-weight:800;font-size:15px;pointer-events:none;text-shadow:0 1px 3px rgba(0,0,0,.6)}
 #mini{position:absolute;right:12px;top:calc(env(safe-area-inset-top) + 126px);border-radius:12px;background:rgba(10,20,10,.45);box-shadow:0 2px 10px rgba(0,0,0,.35);pointer-events:none;z-index:5}
 #ctrl{position:absolute;left:12px;top:calc(env(safe-area-inset-top) + 110px);min-height:34px;font-size:13px;padding:0 12px;pointer-events:auto}
-#shot{position:absolute;left:calc(env(safe-area-inset-left) + 58px);top:34%;min-width:150px;max-width:190px;background:rgba(20,12,4,.62);border-radius:12px;padding:7px 10px;font-size:12px;line-height:1.35;pointer-events:none;display:none;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+#shot{position:absolute;left:50%;top:calc(env(safe-area-inset-top) + 58px);transform:translateX(-50%);border-radius:999px;padding:6px 16px;font-size:15px;font-weight:800;white-space:nowrap;pointer-events:none;display:none;color:#fff;box-shadow:0 2px 10px rgba(0,0,0,.35);z-index:6}
+#shot small{font-weight:600;opacity:.9;font-size:12px;margin-left:6px}
+#shot.g{background:rgba(40,160,70,.9)}#shot.y{background:rgba(214,160,20,.92)}#shot.r{background:rgba(210,55,40,.92)}
+#wind{position:absolute;right:calc(env(safe-area-inset-right) + 12px);top:calc(env(safe-area-inset-top) + 6px);width:58px;height:58px;pointer-events:none;z-index:5}
+#hole{display:flex;align-items:center;gap:9px;padding:6px 12px 6px 6px}
+#hole .no{width:38px;height:38px;border-radius:50%;background:#fff;color:#1d2a17;font-weight:900;font-size:20px;display:grid;place-items:center}
+#hole .pr{display:flex;flex-direction:column;line-height:1.1}
+#hole .pr b{font-size:15px;font-weight:800}#hole .pr span{font-size:12px;opacity:.85}
+#hole .ft{font-size:20px;font-weight:900;margin-left:6px;padding-left:10px;border-left:1px solid rgba(255,255,255,.3)}
+#hole .ft small{font-size:11px;font-weight:700;opacity:.8;margin-left:2px}
+#score{display:none!important}
+#discs{position:absolute;right:calc(env(safe-area-inset-right) + 10px);bottom:calc(env(safe-area-inset-bottom) + 10px + var(--fit,0px));display:flex;flex-direction:column;align-items:center;gap:3px;pointer-events:auto;z-index:5}
+#discs .row{display:flex;gap:6px}
+#discs button{min-height:0;width:34px;height:34px;padding:0;border-radius:50%;display:grid;place-items:center;background:rgba(0,0,0,.45);border:2px solid transparent}
+#discs button i{width:20px;height:20px;border-radius:50%;display:block;box-shadow:inset 0 -3px 0 rgba(0,0,0,.25)}
+#discs button.on{border-color:#fff;background:rgba(255,255,255,.25)}
+#discs .nm{font-size:11px;font-weight:800;text-shadow:0 1px 3px rgba(0,0,0,.8);letter-spacing:.03em}
 #shot.on{display:block}
-#shot .r{display:flex;justify-content:space-between;gap:8px}
-#shot .r b{font-weight:700;opacity:.75;font-size:10.5px;letter-spacing:.04em}
-#shot .ok{color:#8ff0a0}#shot .bad{color:#ff7a6b;font-weight:700}#shot .mid{color:#ffd23f}
-#shot h4{margin:0 0 3px;font-size:11px;letter-spacing:.06em;opacity:.8}
 #fs{position:absolute;right:calc(env(safe-area-inset-right) + 384px);top:calc(env(safe-area-inset-top) + 8px);min-height:40px;min-width:40px;font-size:18px;padding:0;pointer-events:auto;z-index:6}
 #fs[hidden]{display:none}
 #nose{position:absolute;right:calc(env(safe-area-inset-right) + 480px);top:calc(env(safe-area-inset-top) + 8px);min-height:40px;font-size:13px;padding:0 12px;pointer-events:auto;z-index:6}
@@ -39,12 +51,8 @@ canvas{display:block}
 #face{position:absolute;right:12px;top:calc(env(safe-area-inset-top) + 74px);pointer-events:auto}
 #bottom{position:absolute;left:0;right:0;bottom:var(--fit,0px);padding:0 12px calc(env(safe-area-inset-bottom) + 12px);display:flex;flex-direction:column;align-items:center;gap:10px;pointer-events:none}
 #hint{font-size:14px;text-align:center;text-shadow:0 1px 3px rgba(0,0,0,.7);max-width:340px}
-#discs{display:flex;gap:8px;pointer-events:auto}
 button{font:inherit;font-weight:600;border:0;border-radius:999px;min-height:44px;padding:0 16px;background:var(--card);color:#fff;cursor:pointer}
 button:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
-#discs button{display:flex;align-items:center;gap:7px}
-#discs button i{width:14px;height:14px;border-radius:50%;display:inline-block}
-#discs button.on{background:#fff;color:var(--ink)}
 #zone{position:absolute;left:0;right:0;bottom:0;height:46%;pointer-events:none;background:linear-gradient(transparent,rgba(42,22,8,.28))}
 #zone:before{content:"";position:absolute;left:12px;right:12px;top:0;border-top:2px dashed rgba(255,255,255,.35)}
 #msg{position:absolute;left:50%;top:34%;transform:translate(-50%,-50%);font-weight:800;font-size:34px;text-align:center;text-shadow:0 2px 8px rgba(0,0,0,.6);pointer-events:none;opacity:0;transition:opacity .25s;white-space:nowrap}
@@ -82,8 +90,6 @@ body.intro #fit,body.intro #fs,body.intro #nose{display:none}
   #mini{top:calc(env(safe-area-inset-top) + 64px);right:calc(env(safe-area-inset-right) + 12px)}
   #bottom{flex-direction:row;justify-content:space-between;align-items:flex-end;padding:0 calc(env(safe-area-inset-right) + 12px) calc(env(safe-area-inset-bottom) + 10px) calc(env(safe-area-inset-left) + 12px)}
   #hint{text-align:left;max-width:300px;font-size:13px;margin-left:52px}
-  #discs{flex-direction:column;align-items:stretch}
-  #discs button{min-height:40px}
   #zone{height:62%}
   #msg{top:30%}
   .ov{padding:10px calc(env(safe-area-inset-right) + 12px) 10px calc(env(safe-area-inset-left) + 12px)}
@@ -112,6 +118,7 @@ body.intro #fit,body.intro #fs,body.intro #nose{display:none}
   <div class="card" id="hole"><b>Hole 1</b><span>Loading</span></div>
   <div class="card" id="score"><span>Total</span><b>E</b></div>
 </div>
+<canvas id="wind"></canvas>
 <div id="dist"></div>
 <button id="face" type="button">Face basket</button>
 <button id="ctrl" type="button">Controls: Precision</button>
@@ -124,8 +131,8 @@ body.intro #fit,body.intro #fs,body.intro #nose{display:none}
 <div id="msg"></div>
 <div id="bottom">
   <div id="hint">Hold in the lower area, pull back, then flick up. Bend your swipe to curve the disc.</div>
-  <div id="discs"></div>
 </div>
+<div id="discs"></div>
 
 <div class="ov" id="intro">
   <div class="sheet">
@@ -968,7 +975,7 @@ function loadHole(i) {
   for (const o of obs) world.add(rockBox(o));
   for (const f of H.falls) world.add(buildFall(H, f));
   for (const b of H.beams) world.add(lightBeam(H, b));
-  TREES = []; TGRID = new Map(); meter.last = null; meter.key = ''; shotFb = null; shot = null; $('shot').classList.remove('on');
+  TREES = []; TGRID = new Map(); meter.last = null; meter.key = ''; shotFb = null; shot = null; $('shot').className = '';
   world.add(forest(H));
   world.add(dressing(H));
   basketPos = new THREE.Vector3(H.basket[0], hAt(H.basket[0], H.basket[1]), H.basket[1]);
@@ -1103,9 +1110,10 @@ function distToBasket() { return Math.hypot(basketPos.x - S.lie.x, basketPos.z -
 function autoDisc() { const d = distToBasket(); setDisc(d < 16 ? 2 : d < 90 ? 1 : 0); }
 function setDisc(i) {
   S.discIdx = i; discMat.color.copy(C(DISCS[i].color));
-  [...$('discs').children].forEach((b, k) => b.classList.toggle('on', k === i));
+  [...$('discs').querySelectorAll('button')].forEach((b, k) => b.classList.toggle('on', k === i));
+  $('discs').querySelector('.nm').textContent = DISCS[i].name;
 }
-$('discs').innerHTML = DISCS.map((d, i) => `<button type="button" data-i="${i}"><i style="background:${d.color}"></i>${d.name}<small style="display:block;font-size:9px;opacity:.75;letter-spacing:.5px">${d.fn.join(' | ')}</small></button>`).join('');
+$('discs').innerHTML = '<div class="row">' + DISCS.map((d, i) => `<button type="button" data-i="${i}" aria-label="${d.name}"><i style="background:${d.color}"></i></button>`).join('') + '</div><div class="nm"></div>';
 $('discs').addEventListener('click', e => { const b = e.target.closest('button'); if (b && mode === 'aim') setDisc(+b.dataset.i); });
 $('face').addEventListener('click', () => { if (mode === 'aim') { S.heading = headingTo(S.lie.x, S.lie.z); S.pitch = 0; } });
 function total() { let t = 0; S.scores.forEach((s, i) => { t += s - HOLES[i].par; }); return t; }
@@ -1126,11 +1134,34 @@ function buildBeacon(bp) {
   return g;
 }
 
+/* ---------- wind circle: arrow points where the wind blows, relative to your view ---------- */
+function drawWind() {
+  const cv = $('wind'), dpr = Math.min(devicePixelRatio, 2), W = 58 * dpr;
+  if (cv.width !== W) { cv.width = cv.height = W; }
+  const w = H.wind || { mph: 0, dir: 0 }, k = w.mph + '|' + Math.round((w.dir - S.heading) * 40);
+  if (drawWind.k === k) return; drawWind.k = k;
+  const x = cv.getContext('2d'), c = W / 2; x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, W, W);
+  const col = w.mph < 4 ? '#3fc35a' : w.mph < 9 ? '#a6d23a' : w.mph < 15 ? '#ffb020' : '#ff4430';
+  x.fillStyle = 'rgba(0,0,0,.42)'; x.beginPath(); x.arc(c, c, c - 1, 0, 6.3); x.fill();
+  x.strokeStyle = 'rgba(255,255,255,.55)'; x.lineWidth = 1.5 * dpr; x.beginPath(); x.arc(c, c, c - 3 * dpr, 0, 6.3); x.stroke();
+  x.textAlign = 'center'; x.fillStyle = '#fff';
+  if (w.mph < 1) {
+    x.fillStyle = col; x.beginPath(); x.arc(c, c - 6 * dpr, 6 * dpr, 0, 6.3); x.fill();
+    x.fillStyle = '#fff'; x.font = `800 ${11 * dpr}px system-ui`; x.fillText('CALM', c, c + 15 * dpr);
+    return;
+  }
+  x.save(); x.translate(c, c - 4 * dpr); x.rotate(w.dir - S.heading);
+  x.fillStyle = col; x.strokeStyle = 'rgba(0,0,0,.5)'; x.lineWidth = dpr;
+  x.beginPath(); x.moveTo(0, -17 * dpr); x.lineTo(10 * dpr, -2 * dpr); x.lineTo(4 * dpr, -2 * dpr); x.lineTo(4 * dpr, 13 * dpr); x.lineTo(-4 * dpr, 13 * dpr); x.lineTo(-4 * dpr, -2 * dpr); x.lineTo(-10 * dpr, -2 * dpr); x.closePath(); x.fill(); x.stroke();
+  x.restore();
+  x.font = `800 ${11 * dpr}px system-ui`; x.lineWidth = 3 * dpr; x.strokeStyle = 'rgba(0,0,0,.6)';
+  x.strokeText(Math.round(w.mph) + ' mph', c, W - 7 * dpr); x.fillText(Math.round(w.mph) + ' mph', c, W - 7 * dpr);
+}
 /* ---------- mini map ---------- */
 let miniImg = null, miniPath = [], miniW = 78, miniH = 160;
 function buildMini() {
   const b = H.bounds, cv = $('mini'), dpr = Math.min(devicePixelRatio, 2);
-  miniW = innerWidth > innerHeight ? 62 : 78; miniH = Math.round(clamp(miniW * (b[3] - b[2]) / (b[1] - b[0]), 90, innerWidth > innerHeight ? Math.max(90, innerHeight - 190) : 200));
+  miniW = innerWidth > innerHeight ? 62 : 78; miniH = Math.round(clamp(miniW * (b[3] - b[2]) / (b[1] - b[0]), 90, innerWidth > innerHeight ? Math.max(80, innerHeight - 64 - 78) : 200));
   cv.width = miniW * dpr; cv.height = miniH * dpr; cv.style.width = miniW + 'px'; cv.style.height = miniH + 'px';
   const W = cv.width, Hh = cv.height, img = new ImageData(W, Hh);
   const water = C('#3d7fa6'), rock = C('#8c8880'), lo = C('#4b7a35'), hi = C('#89a85a'), c = new THREE.Color();
@@ -1168,9 +1199,14 @@ function drawMini() {
 }
 
 function updateHud() {
-  $('hole').innerHTML = `<b>${H.name}</b><span>Hole ${S.hole + 1} of ${HOLES.length} · Par ${H.par} · Throw ${mode === 'aim' || mode === 'intro' ? S.strokes + 1 : S.strokes}</span>`;
-  $('score').innerHTML = `<span>Total</span><b>${rel(total())}</b>`;
-  $('dist').textContent = mode === 'aim' ? `${ft(distToBasket())} ft to basket` : '';
+  const th = mode === 'aim' || mode === 'intro' ? S.strokes + 1 : S.strokes;
+  const key = S.hole + '|' + th + '|' + ft(distToBasket()) + '|' + total();
+  if (key !== updateHud.k) {
+    updateHud.k = key;
+    $('hole').innerHTML = `<div class="no">${S.hole + 1}</div><div class="pr"><b>Par ${H.par}</b><span>Throw ${th}</span></div><div class="ft">${ft(distToBasket())}<small>ft</small></div><div class="ft" style="font-size:15px">${rel(total())}</div>`;
+  }
+  $('dist').textContent = '';
+  drawWind();
 }
 let msgTimer = 0;
 function say(big, small, ms) {
@@ -1259,7 +1295,7 @@ function launch(power, aimOff, bank, noComp, hMul, shake) {
   discStart(flight, f, sp, laDeg, bankAngle(bank), S.nose);
   flight.prev.copy(flight.p); _discN.set(0, 1, 0);
   Object.assign(flight, { over, wob, disc: d, hits: 0, ground: false, inLeaves: false, t: 0, landed: null, maxY: flight.p.y });
-  S.strokes++; mode = 'flight'; resetTrail(); trailPush(flight.p);
+  S.strokes++; mode = 'flight'; resetTrail(); trailPush(flight.p); S.thrown = true; $('hint').textContent = '';
   camLerp = .05; sfx.whoosh();
   const curveTxt = Math.abs(bank) < .12 ? 'straight' : `curve ${bank > 0 ? 'right' : 'left'} ${Math.round(Math.abs(bank) * 100)}%`;
   lastThrowTxt = `Power ${Math.round(power * 100)}% · ${curveTxt}` + (ctrlMode === 'precision' && lastAim != null ? ` · launched ${Math.abs(Math.round(lastAim * 57.3))}° ${Math.round(lastAim * 57.3) === 0 ? 'dead straight' : lastAim > 0 ? 'right of aim' : 'left of aim'}` : '');
@@ -1428,7 +1464,7 @@ function precisionRelease(T, x, y, pts) {
   const st = pts.slice(T.lowI || 0);
   if (T.phase !== 'flick' || T.low - y < 30 || T.power < .03 || st.length < 2) {
     lastPath = { pts, ok: false }; padFade = 1;
-    $('hint').textContent = T.power < .03 ? 'Pull DOWN first to set power, then swing UP to throw.' : 'Swing up farther to throw.';
+    $('hint').textContent = T.power < .03 ? 'Pull down first' : 'Swing up farther';
     return;
   }
   const sh = swingShape(st), bank = Math.abs(sh.bank) < .06 ? 0 : sh.bank;
@@ -1440,59 +1476,37 @@ function precisionRelease(T, x, y, pts) {
 }
 let lastAcc = null, lastAim = null, shot = null, shotFb = null;
 function row(k, v, cls) { return `<div class="r"><b>${k}</b><span class="${cls || ''}">${v}</span></div>`; }
+function badge(txt, sub, c) { const e = $('shot'); e.className = 'on ' + c; e.innerHTML = txt + (sub ? `<small>${sub}</small>` : ''); }
 function liveShot(T, sh) {
   if (ctrlMode !== 'precision') return;
-  const tp = targetPower(), p = T.power, diff = p - tp, pc = !meter.reach && p > .97 ? 'ok' : Math.abs(diff) <= .05 ? 'ok' : Math.abs(diff) <= .12 ? 'mid' : 'bad';
-  let h = '<h4>THIS THROW</h4>' + row('POWER', `${Math.round(p * 100)}% <small>(target ${meter.reach ? Math.round(tp * 100) + '%' : 'max'})</small>`, pc);
-  if (p > COMFORT) h += row('RELEASE', `overpowered · ${Math.round(overpower(p) * 100)}% risk`, 'bad');
-  else if (sh) { const sk = swingShake(T.pts.slice(T.lowI || 0)); h += row('RELEASE', sk < .2 ? 'smooth' : sk < .5 ? 'a bit shaky' : 'shaky', sk < .2 ? 'ok' : sk < .5 ? 'mid' : 'bad'); }
-  else h += row('RELEASE', 'in control', 'ok');
-  { const pd = Math.round(S.pitch * 57.3); h += row('AIM', `${pd === 0 ? 'level' : Math.abs(pd) + '° ' + (pd > 0 ? 'up' : 'down')} · nose ${NOSES[noseI][1]}`, 'ok'); }
-  if (sh) { const deg = Math.round(sh.aim * 57.3); h += row('HEIGHT', sh.hLbl, sh.hLbl === 'Normal' ? 'ok' : 'mid') + row('LINE', deg === 0 ? 'straight' : `${Math.abs(deg)}° ${deg > 0 ? 'right' : 'left'}`, Math.abs(deg) <= 3 ? 'ok' : Math.abs(deg) <= 8 ? 'mid' : 'bad') + row('CURVE', Math.abs(sh.bank) < .06 ? 'none' : `${sh.bank > 0 ? 'right' : 'left'} ${Math.round(Math.abs(sh.bank) * 100)}%`); }
-  if (shotFb) h += '<h4 style="margin-top:6px">LAST THROW</h4>' + shotFb.html;
-  $('shot').innerHTML = h; $('shot').classList.add('on');
+  if (T.power > COMFORT) badge('Overpowered!', 'risky', 'r'); else $('shot').className = '';
 }
 function evaluateShot(kind) {
   if (!shot) return; const F = flight, sh = shot;
   const bx = basketPos.x - sh.lie.x, bz = basketPos.z - sh.lie.z, d0 = Math.hypot(bx, bz) || 1, ux = bx / d0, uz = bz / d0;
   const lx = F.p.x - sh.lie.x, lz = F.p.z - sh.lie.z, along = lx * ux + lz * uz, lat = lx * -uz + lz * ux;
-  const tol = Math.max(2, d0 * .08);
-  let html = '', tags = [];
-  if (kind === 'chains') { html = row('RESULT', 'In the chains!', 'ok'); }
-  else {
-    // power: judged by how far it went along the line to the basket
-    if (!sh.reach && along < d0) html += row('POWER', `${Math.round(sh.pow * 100)}% · out of range`, sh.pow > .9 ? 'ok' : 'mid');
-    else if (along > d0 + tol) { html += row('POWER', `too hard · ${ft(along - d0)} ft long`, 'bad'); tags.push('hard'); }
-    else if (along < d0 - tol && kind === 'rest' && F.hits === 0) { html += row('POWER', `too soft · ${ft(d0 - along)} ft short`, 'bad'); tags.push('soft'); }
-    else html += row('POWER', `${Math.round(sh.pow * 100)}% · good`, 'ok');
-    // height: judged as the disc reached the basket
-    if (sh.passD < 3 && sh.passY > 1.55) html += row('HEIGHT', `too high · over the chains`, 'bad');
-    else if (sh.passD < 3 && sh.passY < .4) html += row('HEIGHT', `too low · under the basket`, 'bad');
-    else if (d0 < 30 && along < d0 - 1 && F.hits === 0 && kind === 'rest') html += row('HEIGHT', 'too low · dropped short', 'bad');
-    else html += row('HEIGHT', `${sh.hLbl === 'Low' ? 'low line' : sh.hLbl === 'Normal' ? 'normal' : sh.hLbl === 'High' ? 'high' : 'sky high, stalls'} · ${Math.round(sh.hMul)}°`, sh.hLbl === 'Sky' ? 'mid' : 'ok');
-    // line: sideways miss where it ended up
-    const latTol = Math.max(1.5, d0 * .07);
-    html += Math.abs(lat) > latTol ? row('LINE', `${ft(Math.abs(lat))} ft ${lat > 0 ? 'right' : 'left'}`, 'bad') : row('LINE', 'on line', 'ok');
-    if (F.hits && kind === 'rest') html += row('NOTE', 'hit something on the way', 'mid');
-  }
-  { // release quality: how cleanly the throw was executed
-    const ed = Math.round(sh.aimErr * 57.3), edT = ed === 0 ? 'on its line' : `pushed ${Math.abs(ed)}° ${ed > 0 ? 'right' : 'left'}`;
-    if (sh.over > .02) { html += row('RELEASE', `overpowered (${Math.round(sh.pow * 100)}%) · ${sh.bankErr > .15 ? 'disc turned over' : edT}`, 'bad'); tags.push('over'); }
-    else if (sh.wob > .45) html += row('RELEASE', 'shaky swing · wobbled, lost distance', 'bad');
-    else if (sh.wob > .2) html += row('RELEASE', 'a bit shaky', 'mid');
-    else html += row('RELEASE', 'Perfect release', 'ok');
-  }
-  meter.lastBad = tags.length > 0;
-  shotFb = { html };
-  if (ctrlMode === 'precision') { $('shot').innerHTML = '<h4>LAST THROW</h4>' + html; $('shot').classList.add('on'); }
+  const tol = Math.max(2, d0 * .08), latTol = Math.max(1.5, d0 * .07);
+  let v;
+  if (kind === 'chains') v = ['Chains!', '', 'g'];
+  else if (sh.over > .02) v = [sh.bankErr > .15 ? 'Turned over' : 'Overpowered', ft(Math.hypot(lx, lz)) + ' ft', 'r'];
+  else if (sh.reach !== false && along > d0 + tol) v = ['Too hard', ft(along - d0) + ' ft long', 'r'];
+  else if (sh.passD < 3 && sh.passY > 1.55) v = ['Too high', 'over the chains', 'r'];
+  else if (sh.passD < 3 && sh.passY < .4) v = ['Too low', 'under the basket', 'r'];
+  else if (Math.abs(lat) > latTol) v = [lat > 0 ? 'Wide right' : 'Wide left', ft(Math.abs(lat)) + ' ft', Math.abs(lat) > latTol * 2.5 ? 'r' : 'y'];
+  else if (sh.reach !== false && along < d0 - tol && kind === 'rest' && F.hits === 0) v = ['Short', ft(d0 - along) + ' ft', 'y'];
+  else if (sh.wob > .45) v = ['Shaky release', '', 'y'];
+  else if (F.hits && kind === 'rest') v = ['Clipped it', '', 'y'];
+  else v = ['Perfect!', '', 'g'];
+  meter.lastBad = v[2] === 'r';
+  shotFb = v; badge(...v);
 }
-function showLastCard() { if (ctrlMode === 'precision' && shotFb) { $('shot').innerHTML = '<h4>LAST THROW</h4>' + shotFb.html; $('shot').classList.add('on'); } else $('shot').classList.remove('on'); }
+function showLastCard() { if (ctrlMode === 'precision' && shotFb) badge(...shotFb); else $('shot').className = ''; }
 function setCtrlMode(m) {
   ctrlMode = m; try { localStorage.setItem('dgCtrl', m); } catch (e) {}
   $('ctrl').textContent = m === 'classic' ? 'Controls: Classic' : 'Controls: Precision';
   $('hint').textContent = hintText(); showLastCard();
 }
-function hintText() { return ctrlMode === 'classic' ? 'Hold low, pull back, flick up. Bend the swipe to curve.' : 'Pull down for power · swing up to throw: a straight swing flies straight, a curved swing curves.'; }
+function hintText() { return S.thrown ? '' : ctrlMode === 'classic' ? 'Pull back, flick up' : 'Pull down, swing up'; }
 
 // flick speed over the last 90 ms, spread so soft, medium and hard flicks all land in different places
 function powerFrom(pts) {
@@ -1590,7 +1604,7 @@ function analyze(pts) {
   for (let i = 0; i < pts.length; i++) if (pts[i].y >= pts[iLow].y) iLow = i;
   const st = pts.slice(iLow), S0 = st[0], E = st[st.length - 1];
   const rise = S0.y - E.y;
-  if (st.length < 2 || rise < longSide() * .05) { lastPath = { pts, ok: false }; padFade = 1; $('hint').textContent = 'Flick upward to throw. Pull down first, then swipe up fast.'; return; }
+  if (st.length < 2 || rise < longSide() * .05) { lastPath = { pts, ok: false }; padFade = 1; $('hint').textContent = 'Flick up faster'; return; }
   const power = powerFrom(st);
   meter.last = power; meter.shown = power; meter.hold = 2.5;
   // aim from chord
@@ -1738,10 +1752,10 @@ function frame(now) {
   }
   if (padFade > 0 && !touch) padFade = Math.max(0, padFade - dt * .6);
   if (meter.hold > 0 && mode !== 'aim') meter.hold -= dt;
-  if (mode === 'aim') $('dist').textContent = `${ft(distToBasket())} ft to basket`;
+  if (mode === 'aim' && (fc & 7) === 0) updateHud();
   updateCamera();
   if (beacon) beaconU.uFade.value = clamp((camera.position.distanceTo(beacon.position) - 6) / 25, 0, 1);
-  if ((fc & 1) === 0) drawMini();
+  if ((fc & 1) === 0) { drawMini(); drawWind(); }
   { // shadows follow the view so long holes stay shaded
     const fw = new THREE.Vector3(); camera.getWorldDirection(fw); fw.y = 0; fw.normalize();
     const tx = Math.round((camera.position.x + fw.x * 70) / 4) * 4, tz = Math.round((camera.position.z + fw.z * 70) / 4) * 4;
@@ -1786,7 +1800,7 @@ applyFit(); window.visualViewport?.addEventListener('resize', applyFit);
 $('fit').addEventListener('click', e => { e.stopPropagation(); fitStep = (fitStep + 1) % FITS.length; try { localStorage.setItem('dgFit2', fitStep); } catch (err) {} applyFit(); const m = $('hint'); if (m) m.textContent = fitStep ? `Controls lifted ${FITS[fitStep]}px. Tap ⇕ again to lift more or reset.` : 'Controls back at the bottom.'; });
 $('fit').addEventListener('pointerdown', e => e.stopPropagation());
 const NOSES = [[0, 'flat'], [4, 'up'], [8, 'way up'], [-4, 'down'], [-8, 'way down']]; let noseI = 0;
-$('nose').addEventListener('click', e => { e.stopPropagation(); noseI = (noseI + 1) % NOSES.length; S.nose = NOSES[noseI][0]; $('nose').textContent = 'Nose: ' + NOSES[noseI][1]; $('hint').textContent = S.nose > 0 ? 'Nose up: climbs, stalls and drops sooner.' : S.nose < 0 ? 'Nose down: flies low and fast, then dives.' : 'Nose flat: normal flight.'; });
+$('nose').addEventListener('click', e => { e.stopPropagation(); noseI = (noseI + 1) % NOSES.length; S.nose = NOSES[noseI][0]; $('nose').textContent = 'Nose: ' + NOSES[noseI][1];  });
 $('nose').addEventListener('pointerdown', e => e.stopPropagation());
 function canFull() { const d = document.documentElement; return !!(d.requestFullscreen || d.webkitRequestFullscreen); }
 function goFull() {
