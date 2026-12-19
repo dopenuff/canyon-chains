@@ -121,3 +121,11 @@ body.intro #hud,body.intro #wind,body.intro #dist,body.intro #face,body.intro #c
  #intro #courses span{grid-column:1/-1}
  #intro #courses button{width:100%!important;white-space:normal;font-size:11px;padding:3px 6px;line-height:1.15}
 }
+
+/* Primary action at top, never below browser chrome. */
+#intro .sheet button#play{position:absolute;top:max(12px,env(safe-area-inset-top));right:max(16px,env(safe-area-inset-right));bottom:auto;left:auto;width:150px!important;min-height:44px;z-index:20;margin:0!important}
+@media(orientation:landscape){
+ #intro .sheet{padding-top:58px;padding-bottom:4px}
+ #intro .steps{align-self:center}
+}
+@media(orientation:portrait){#intro .sheet{padding-top:70px}}
