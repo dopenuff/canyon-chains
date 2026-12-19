@@ -29,3 +29,7 @@ The scripts are plain (non-module) files that share global names, so the order i
 ## Running locally
 
 Serve the folder with any static server, such as `npx http-server .`, and open `index.html`.
+
+## Graphics previews
+
+Every push to a `chatgpt/...` branch rebuilds the site on its own (`.github/workflows/pages.yml`). The live game (main) stays at the site root, and each art branch is published at `/preview/<branch name>/`, for example `chatgpt/menu-art` at https://dopenuff.github.io/canyon-chains/preview/menu-art/ . The list of all previews is at https://dopenuff.github.io/canyon-chains/preview/ . A branch made before this file existed is picked up within 20 minutes, or right away once it is updated from main.

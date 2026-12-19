@@ -1,0 +1,82 @@
+# Publishes the live game (main) at the site root and every chatgpt/* branch
+# as a graphics preview at /preview/<branch>/, with a list at /preview/.
+# Needs Settings -> Pages -> Source: "GitHub Actions".
+name: Site and graphics previews
+
+on:
+  push:
+    branches: [main, 'chatgpt/**']
+  workflow_dispatch:
+  schedule:
+    - cron: '*/20 * * * *'   # catches pushes to preview branches made before they had this file
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  # A push to a chatgpt/* branch can't deploy Pages directly (Pages only accepts
+  # the default branch), so it asks main to rebuild instead.
+  kick:
+    if: github.event_name == 'push' && github.ref != 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - run: gh workflow run pages.yml --ref main --repo "$GITHUB_REPOSITORY"
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Assemble site
+        run: |
+          git fetch -q origin '+refs/heads/*:refs/remotes/origin/*'
+          mkdir -p _site/preview
+          git archive origin/main | tar -x -C _site
+          rm -rf _site/.github
+          list=""
+          for ref in $(git for-each-ref --sort=-committerdate --format='%(refname:short)' refs/remotes/origin/chatgpt/); do
+            name="${ref#origin/chatgpt/}"
+            mkdir -p "_site/preview/$name"
+            git archive "$ref" | tar -x -C "_site/preview/$name"
+            rm -rf "_site/preview/$name/.github"
+            when=$(git log -1 --format='%cd' --date=format:'%b %d, %H:%M UTC' "$ref")
+            msg=$(git log -1 --format='%s' "$ref" | sed 's/&/\&amp;/g;s/</\&lt;/g')
+            list="$list<li><a href=\"$name/?v=$(git rev-parse --short "$ref")\">$name</a><small>$when · $msg</small></li>"
+          done
+          [ -n "$list" ] || list="<li>No graphics branches yet.</li>"
+          cat > _site/preview/index.html <<HTML
+          <!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+          <meta name="viewport" content="width=device-width,initial-scale=1">
+          <title>Canyon Chains graphics previews</title>
+          <style>body{margin:0;padding:24px;font:16px/1.4 system-ui,sans-serif;background:#101a20;color:#f6f4ed}
+          h1{font-size:24px;margin:0 0 4px}p{color:#c2cbd0;margin:0 0 18px}ul{list-style:none;padding:0;margin:0;display:grid;gap:10px}
+          li{background:#1c2a31;border-radius:10px;padding:14px}a{color:#f5d6a1;font-weight:700;font-size:18px;display:block}
+          small{color:#9fb0b7}</style></head><body>
+          <h1>Graphics previews</h1><p>Each art branch, newest first. The live game is at <a style="display:inline;font-size:16px" href="../">the main page</a>.</p>
+          <ul>$list</ul></body></html>
+          HTML
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
