@@ -47,3 +47,77 @@ td:last-child,th:last-child{text-align:right}
 #rot .sheet{text-align:center}
 #rot svg{width:72px;height:72px;margin:4px auto 10px;display:block}
 #rot .alt{background:transparent;color:#b8451f;margin-top:6px}
+
+
+/* Cinematic art direction — retain all behavior selectors. */
+.ov{background:linear-gradient(105deg,rgba(8,17,22,.96),rgba(8,17,22,.78) 38%,rgba(8,17,22,.12) 78%),linear-gradient(0deg,rgba(8,17,22,.8),transparent 55%);color:#f6f4ed}
+.sheet{color:#f6f4ed;background:linear-gradient(145deg,#202e35,#101a20);border:1px solid #ffffff24;border-radius:12px;box-shadow:0 18px 55px #0008}
+.sheet h1,.sheet h2{color:#fff8e9;letter-spacing:-.045em}
+.sheet p{color:#c2cbd0}
+#intro .sheet{background:none;border:0;box-shadow:none;max-width:1000px;padding:24px}
+#intro h1{font-size:clamp(42px,6.8vw,82px);line-height:.86;text-transform:uppercase;font-weight:800;letter-spacing:-.065em;text-shadow:0 4px 24px #0007}
+#intro h1:before{content:"DISC GOLF  /  WORLD TOUR";display:block;font-size:10px;line-height:1.5;letter-spacing:.25em;color:#e7b77a;margin-bottom:12px}
+#intro .sheet p{font-size:13px;letter-spacing:.025em}
+.pick{gap:8px;margin:8px 0}
+.pick span{color:#d8c3a5;font-size:10px;letter-spacing:.18em;text-transform:uppercase;opacity:1}
+.pick button{background:#17252cda;border:1px solid #ffffff30;color:#edf1ef;border-radius:6px;min-height:38px;transition:background .18s,border-color .18s,transform .18s}
+.pick button.on{background:#d8ad70;color:#172026;border-color:#ffe0ab;box-shadow:0 3px 16px #0005}
+.pick button.sty{padding:7px;border-radius:8px;overflow:hidden}
+.pick button.sty svg{width:100%;height:auto;max-height:76px;border-radius:4px}
+.pick button.sty b{font-size:12px;letter-spacing:.04em}
+.sheet button#play,.sheet button#next{background:linear-gradient(105deg,#f5d6a1,#d9a45f);color:#152127;border:1px solid #ffe3b4;border-radius:6px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;min-height:48px;box-shadow:0 6px 24px #0005}
+.sheet button#play:disabled{opacity:.65;animation:menu-load 1.6s ease-in-out infinite alternate}
+@keyframes menu-load{to{opacity:.95}}
+.steps{padding:14px;border:1px solid #ffffff22;border-radius:10px;background:#101b22c9}
+.steps:before{content:"FIELD GUIDE";grid-column:1/-1;color:#e7b77a;font-size:10px;font-weight:800;letter-spacing:.22em}
+.steps li{color:#c9d2d5}
+.steps li b{color:#fff}
+.steps svg{background:#d8c3a5;border-radius:6px}
+#card td,#card th{border-color:#ffffff22}
+#rot .alt{color:#f5d6a1;border:1px solid #ffffff30;border-radius:6px}
+#intro button:not(:disabled):active{transform:scale(.98)}
+@media(orientation:landscape){
+ #intro{justify-content:flex-start;align-items:safe center;padding:12px max(20px,env(safe-area-inset-right)) 12px max(24px,env(safe-area-inset-left))}
+ #intro .sheet{grid-template-columns:minmax(250px,1fr) minmax(210px,.8fr);column-gap:clamp(24px,8vw,120px);row-gap:8px;max-width:960px;padding:8px 12px}
+ #intro .steps{align-self:end;grid-template-columns:1fr;max-width:300px;justify-self:end;gap:9px!important}
+ #intro .steps li{font-size:11px;grid-template-columns:28px 1fr}
+ #intro .steps svg{width:28px;height:28px}
+}
+@media(orientation:landscape) and (max-height:430px){
+ #intro .sheet{row-gap:4px}
+ #intro h1{font-size:clamp(36px,6vw,58px)}
+ #intro h1:before{margin-bottom:7px}
+ #intro .pick{gap:5px}
+ #intro .pick button.sty svg{max-height:44px}
+ #intro .steps{padding:10px;gap:6px!important}
+ #intro .sheet button#play{min-height:44px;margin-top:4px}
+}
+@media(orientation:portrait){#intro .sheet{max-width:480px;padding:16px}#intro .steps{margin-top:14px}}
+@media(prefers-reduced-motion:reduce){#intro button{transition:none;animation:none!important}}
+
+/* Preview feedback: isolate menu from HUD and reserve a permanent action row. */
+body.intro #hud,body.intro #wind,body.intro #dist,body.intro #face,body.intro #ctrl,body.intro #mini,body.intro #shot,body.intro #msg,body.intro #bottom,body.intro #discs,body.intro #zone,body.intro #rail{visibility:hidden;pointer-events:none!important}
+#intro{z-index:8}
+@media(orientation:landscape){
+ #intro{align-items:stretch;overflow:hidden;padding-top:max(8px,env(safe-area-inset-top));padding-bottom:max(8px,env(safe-area-inset-bottom))}
+ #intro .sheet{height:100%;min-height:0;grid-template-rows:auto auto minmax(0,1fr) minmax(0,1fr) auto;align-items:start;overflow:hidden;row-gap:5px}
+ #intro h1{font-size:clamp(28px, min(5.5vw,12vh),58px);line-height:.95;margin:0}
+ #intro h1:before{margin-bottom:4px}
+ #intro .sheet p{margin:0;font-size:12px}
+ #intro #styles,#intro #courses{min-height:0;max-height:100%;overflow-y:auto;align-content:start;touch-action:pan-y}
+ #intro #styles button.sty svg{max-height:clamp(22px,10vh,48px)}
+ #intro #courses button{min-height:32px}
+ #intro .sheet button#play{grid-row:5;align-self:end;margin:0;min-height:44px}
+ #intro .steps{align-self:center;max-height:100%;overflow-y:auto;min-height:0}
+}
+
+/* Mobile browser chrome must not obscure the primary action. */
+@media(orientation:landscape){
+ #intro{position:fixed;inset:0;bottom:auto;height:100vh;height:100dvh;max-height:100dvh;box-sizing:border-box}
+ #intro .sheet{height:100%;max-height:100%;padding-bottom:64px;grid-template-rows:auto auto minmax(0,1fr) minmax(0,1fr);align-content:stretch}
+ #intro .sheet button#play{position:absolute;bottom:max(8px,env(safe-area-inset-bottom));left:max(24px,env(safe-area-inset-left));width:clamp(180px,40vw,380px);height:44px;z-index:2}
+ #intro .steps{grid-row:1 / span 4!important}
+ #intro #courses{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+ #intro #courses span{grid-column:1/-1}
+ #intro #courses button{width:100%!important;white-space:normal;font-size:11px;padding:3px 6px;line-height:1.15}
+}
