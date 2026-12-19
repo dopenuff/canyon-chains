@@ -10,7 +10,7 @@ function toyHeight(x, z) {
   return h;
 }
 const TOY = Object.assign({}, HS_BASE, {
-  name: 'Toy Room', par: 2,
+  name: 'Playroom Command', par: 2,
   tip: 'The same hole at toy size: from the edge of the dresser down onto the helipad rug. Land on the rug or re-tee.',
   hf: toyHeight, wl: -60, island: [-4, -127, 34, .3], bounds: [-322, 322, -422, 212], center: [0, -100],
   fog: ['#e6cfb0', .0006], fogSun: '#ffe2b0', sunCol: '#ffe0b8',
@@ -34,8 +34,18 @@ function toyRoom(Hd) {
   box(240, 8, 6, 40, 151, -423, frameM); box(240, 8, 6, 40, 309, -423, frameM); box(8, 160, 6, -76, 230, -423, frameM); box(8, 160, 6, 156, 230, -423, frameM); box(6, 150, 5, 40, 230, -422, frameM); box(230, 6, 5, 40, 230, -422, frameM);
   const curM = M('#2f4f86', { side: THREE.DoubleSide });
   for (const cx of [-110, 190]) { const c = new THREE.Mesh(new THREE.PlaneGeometry(60, 220), curM); c.position.set(cx, 215, -420); g.add(c); }
+  // Soft textile floor, strictly below the playable rug.
+  const carpetTex=canvasTex(256,256,(ctx,w,h)=>{ctx.fillStyle='#a58c72';ctx.fillRect(0,0,w,h);for(let i=0;i<14000;i++){const x=(i*73.137)%w,y=(i*39.731)%h;ctx.fillStyle=i%2?'rgba(62,43,30,.23)':'rgba(244,225,196,.25)';ctx.fillRect(x,y,1.5,2.5);}});
+  carpetTex.wrapS=carpetTex.wrapT=THREE.RepeatWrapping;carpetTex.repeat.set(45,45);
+  const carpet=new THREE.Mesh(new THREE.PlaneGeometry(650,640),M('#d5c1a9',{map:carpetTex,roughness:1}));carpet.rotation.x=-Math.PI/2;carpet.position.set(0,.09,-105);carpet.receiveShadow=true;g.add(carpet);
+  for(const z of [-424,214])box(650,5,2,0,2.5,z,M('#e8ddcb'));
+  for(const x of [-324,324])box(2,5,640,x,2.5,-105,M('#e8ddcb'));
   // dresser you stand on, with a helmet and binoculars on top
-  const wood = M('#7a4526', { roughness: .55 }), woodD = M('#5e341c', { roughness: .6 });
+  const woodTex = canvasTex(512,512,(ctx,w,h)=>{
+  ctx.fillStyle='#98603a';ctx.fillRect(0,0,w,h);
+  for(let i=0;i<850;i++){const y=(i*73.17)%h;ctx.strokeStyle=i%3?'rgba(48,22,8,.13)':'rgba(255,203,142,.18)';ctx.lineWidth=.5+i%3;ctx.beginPath();ctx.moveTo(0,y);ctx.bezierCurveTo(160,y+Math.sin(i)*12,340,y-Math.cos(i)*9,w,y);ctx.stroke();}
+});woodTex.wrapS=woodTex.wrapT=THREE.RepeatWrapping;
+const wood = M('#c38c62', { map:woodTex, roughness: .55 }), woodD = M('#98613d', { map:woodTex, roughness: .6 });
   box(92, 120, 48, 0, 60, 127.6, wood); box(96, 3, 52, 0, 120.4, 127.6, woodD);
   for (const y of [25, 60, 95]) { box(84, 28, 1, 0, y, 103.2, woodD); cyl(1.5, 1.5, 2, -20, y, 102.5, M('#d9b25a', { metalness: .8, roughness: .3 })).rotation.x = Math.PI / 2; }
   const helm = new THREE.Mesh(new THREE.SphereGeometry(9, 20, 12, 0, 6.3, 0, Math.PI / 2), M('#4d5a2e')); helm.position.set(-26, 121.9, 116); helm.castShadow = true; g.add(helm);
@@ -43,12 +53,21 @@ function toyRoom(Hd) {
   // bed
   box(146, 40, 266, -195, 20, -170, wood, true); box(140, 16, 258, -195, 48, -170, M('#3a5a8c'), true);
   box(100, 14, 40, -195, 62, -278, M('#f1ede4')); box(150, 60, 8, -195, 70, -302, wood, true);
+  // Quilt stitching and pillow trim: visual details within existing bed footprint.
+  const quilt=M('#718bad'), seam=M('#b6c6d5');
+  for(let i=0;i<7;i++)for(let j=0;j<12;j++){if((i+j)%3===0)box(18,.18,19,-255+i*20,56.15,-281+j*20,quilt);}
+  for(let i=0;i<6;i++)box(.35,.22,240,-245+i*20,56.3,-165,seam);
+  for(let j=0;j<11;j++)box(136,.22,.35,-195,56.3,-265+j*20,seam);
+  // Bookshelf and ordinary bedroom storage, outside the throwing corridor.
+  box(85,150,26,-260,75,-407,wood);
+  for(let j=0;j<4;j++){box(80,3,30,-260,8+j*36,-389,woodD);for(let i=0;i<9;i++){const h=17+(i*7+j*3)%13;box(6,h,15,-295+i*8,10+j*36+h/2,-388,M(['#8d493b','#45677d','#c9a75a','#59745a'][ (i+j)%4]));}}
   // star helipad rug
   { const cv = document.createElement('canvas'); cv.width = cv.height = 512; const x = cv.getContext('2d'), c = 256;
     x.fillStyle = '#2f4a22'; x.beginPath(); x.arc(c, c, 254, 0, 6.3); x.fill();
     for (let i = 0; i < 48; i++) { x.fillStyle = i % 2 ? '#1d1d1d' : '#f0c22c'; x.beginPath(); x.arc(c, c, 252, i / 48 * 6.283, (i + 1) / 48 * 6.283); x.arc(c, c, 228, (i + 1) / 48 * 6.283, i / 48 * 6.283, true); x.fill(); }
     x.strokeStyle = '#f0c22c'; x.lineWidth = 16; x.beginPath(); x.arc(c, c, 178, 0, 6.3); x.stroke();
     x.fillStyle = '#f4f1e8'; x.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 58 : 150; x.lineTo(c + Math.cos(a) * r, c + Math.sin(a) * r); } x.closePath(); x.fill();
+    for(let i=0;i<18000;i++){const px=(i*73.137)%512,py=(i*39.731)%512;if(Math.hypot(px-256,py-256)<251){x.fillStyle=i%2?'rgba(0,0,0,.12)':'rgba(255,255,255,.13)';x.fillRect(px,py,1,2);}}
     const t = new THREE.CanvasTexture(cv); t.encoding = THREE.sRGBEncoding; t.anisotropy = 8;
     const rug = new THREE.Mesh(new THREE.CircleGeometry(34, 64), new THREE.MeshStandardMaterial({ map: t, roughness: .95 })); rug.rotation.x = -Math.PI / 2; rug.position.set(-4, .66, -127); rug.receiveShadow = true; g.add(rug); }
   // sandbags around the pad
@@ -67,7 +86,8 @@ function toyRoom(Hd) {
   // tanks and jeeps
   const tankM = M('#4c5b2c', { roughness: .6 });
   for (const [tx, tz, ry] of [[70, -60, .6], [-70, -40, -.4], [95, -150, 1.4], [40, 20, .2]]) {
-    const b = box(22, 8, 14, tx, 5, tz, tankM, true, ry); const t = box(11, 6, 9, tx, 12, tz, tankM, false, ry);
+    const b = box(22, 8, 14, tx, 5, tz, tankM, true, ry);
+    const tread=M('#292d24');for(const side of [-1,1]){const ox=Math.sin(ry)*side*6.2,oz=Math.cos(ry)*side*6.2;box(21,5,2,tx+ox,3,tz+oz,tread,false,ry);for(let k=-2;k<=2;k++){const wheel=cyl(2,2,1.2,tx+ox+Math.cos(ry)*k*3.7,3,tz+oz-Math.sin(ry)*k*3.7,tankM,12);wheel.rotation.set(Math.PI/2,0,-ry);}} const t = box(11, 6, 9, tx, 12, tz, tankM, false, ry);
     const gun = cyl(.9, .9, 16, tx + Math.cos(-ry) * 9, 12.5, tz + Math.sin(-ry) * 9, tankM, 8); gun.rotation.z = Math.PI / 2; gun.rotation.y = ry;
   }
   // crates and toy blocks
@@ -83,7 +103,8 @@ function toyRoom(Hd) {
   for (let i = 0; i < 46; i++) {
     const a = Math.random() * 6.3, r = 60 + Math.random() * 150, mx = -4 + Math.cos(a) * r, mz = -127 + Math.sin(a) * r;
     if (mz > 95 || Math.abs(mx) > 300) continue;
-    cyl(.55, .7, 2.6, mx, 1.3, mz, manM, 6); const hd = new THREE.Mesh(new THREE.SphereGeometry(.55, 8, 6), manM); hd.position.set(mx, 3.05, mz); g.add(hd);
+    box(2.5,.22,1.8,mx,.15,mz,manM);for(const d of [-.43,.43]){box(.55,1.45,.65,mx+d,.9,mz,manM);box(.48,1.2,.55,mx+d*2,2.2,mz,manM,false,.2);}
+    box(1.45,1.35,.8,mx,2.05,mz,manM); const hd = new THREE.Mesh(new THREE.SphereGeometry(.55, 8, 6), manM); hd.position.set(mx, 3.05, mz); g.add(hd);
   }
   // window light pool on the floor
   const pool = new THREE.PointLight(C('#ffc98a'), 1.4, 700, 1.2); pool.position.set(40, 260, -330); g.add(pool);
