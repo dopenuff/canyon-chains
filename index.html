@@ -386,32 +386,35 @@ function hsHeight(x, z, cave) {
   const dx = x - HS_C[0], dz = z - HS_C[1], n = fbm3(x * .03, 2, z * .03, 4), broad = fbm3(x * .008, 5, z * .008, 3);
   const a = Math.atan2(dx, -dz), r0 = Math.hypot(dx, dz), rr = r0 + n * 3.5 + broad * 5, rw = r0 + n * 1.5 + broad * 4 * sst(20, 60, Math.hypot(x, z));
   let h;
-  if (rr < 30) h = 32 + n * .7;                                         // butte top: the island green
-  else if (rr < 47) h = terr(lerp(32, 3, sst(30, 47, rr)), 5.5, .26) + n * 1.2; // butte cliffs with ledges
+  if (rr < 30) h = 25 + n * .7;                                         // butte top: the island green
+  else if (rr < 47) h = terr(lerp(25, 3, sst(30, 47, rr)), 5.5, .26) + n * 1.2; // butte cliffs with ledges
   else if (rr < 55) h = 2.4 + n * .4;                                    // green strip at the butte foot
   else if (rr < 92 && rw < 99) h = lerp(2.4, -3.2, sst(55, 61, rr)) + sst(86, 92, rr) * 5.6; // the river
   else if (rw < 99) h = 2.4 + n * .5;                                    // outer bank
-  else if (rw < 126) h = terr(2.4 + 67.6 * Math.pow(clamp((rw - 99) / 27, 0, 1), 2.2), 6, .24) + n * 1.5; // canyon wall, sheer at the top
-  else h = 70 + broad * 2 + n * .8;                                      // rim plateau
+  else if (rw < 240) h = terr(2.4 + 117.6 * Math.pow(clamp((rw - 99) / 141, 0, 1), 2.2), 7, .24) + n * 1.5; // canyon walls, sheer near the rim
+  else h = 120 + broad * 2 + n * .8;                                      // rim plateau
   // the neck: on the far (north) side the butte joins the canyon, so the river bends around it
   const nk = 1 - sst(.28, .5, Math.abs(a));
-  if (nk > 0 && rr > 40 && rr < 125) h = lerp(h, Math.max(h, terr(lerp(30, 68, sst(60, 125, rr)), 6, .24) + n * 1.5), nk);
+  if (nk > 0 && rr > 40 && rr < 125) h = lerp(h, Math.max(h, terr(lerp(24, 118, sst(60, 240, rr)), 7, .24) + n * 1.5), nk);
   // flat tee pad on the rim, a few steps back from the edge
-  if (!cave) h = lerp(h, 70.4, 1 - sst(3, 7, Math.hypot(x, z + 1.5)));
+  if (!cave) { // a rock point jutting out past the rim: nothing in front but air
+    const fin = (1 - sst(2.6, 3.6, Math.abs(x) + n * .4)) * sst(103.5, 105, z) * (1 - sst(120, 124, z));
+    if (fin > 0) h = lerp(h, Math.max(h, 120.2 + n * .3), fin);
+  }
   else { // a cave cut into the cliff face: floor with a stream, the tee rock in the middle
-    const inC = (1 - sst(8, 10.5, Math.abs(x) + n * 1.2)) * (1 - sst(12, 15, z + n));
-    if (inC > 0 && z > -16) {
-      const rock = 1 - sst(2.6, 4, Math.hypot(x, z + 3) + n * .6);
-      const floor = lerp(39.3 + n * .2, 41.5, rock);
+    const inC = (1 - sst(8, 10.5, Math.abs(x) + n * 1.2)) * (1 - sst(107, 110, z + n));
+    if (inC > 0 && z > 86.5) {
+      const rock = 1 - sst(2.6, 4, Math.hypot(x, z - 89) + n * .6);
+      const floor = lerp(79.3 + n * .2, 81.5, rock);
       h = lerp(h, Math.min(h, floor), inC);
     }
   }
   return h;
 }
 const HS_BASE = {
-  par: 3, wl: 0, obH: 500, cap: 6, island: [HS_C[0] - 4, HS_C[1] + 2, 29, 28],
-  tee: [0, 0], basket: [HS_C[0] - 4, HS_C[1] + 2], bounds: [-175, 175, -290, 45], center: [0, -132],
-  line: [[0, 0], [HS_C[0] - 4, HS_C[1] + 2]],
+  par: 3, wl: 0, obH: 500, cap: 6, island: [HS_C[0] - 4, HS_C[1] + 2, 33, 21], pitch0: -.15,
+  tee: [0, 106], basket: [HS_C[0] - 4, HS_C[1] + 2], bounds: [-290, 290, -420, 160], center: [0, -100],
+  line: [[0, 106], [HS_C[0] - 4, HS_C[1] + 2]],
   hf: hsHeight, falls: [], beams: []
 };
 /* Waterfall Steps: a par 3 straightaway up three island tiers. Water and waterfall edges all around;
@@ -441,10 +444,10 @@ const WS_BASE = {
   line: [[0, 0], [0, -190]], clear: [-34, 34, -210, 12], beams: []
 };
 const HS_CAVE_X = {
-  tee: [0, -3], line: [[0, -3], [HS_C[0] - 4, HS_C[1] + 2]], hf: (x, z) => hsHeight(x, z, true),
-  roof: [{ c: [0, 59.5, 2], h: [12, 11, 14] }],
-  pools: [[0, 1, 18, 26, 39.9]],
-  falls: [{ x: 0, z: -14, w: 9, dir: [0, -1] }]
+  tee: [0, 89], pitch0: -.1, line: [[0, 89], [HS_C[0] - 4, HS_C[1] + 2]], hf: (x, z) => hsHeight(x, z, true),
+  roof: [{ c: [0, 101, 99], h: [12, 11, 12] }],
+  pools: [[0, 98, 18, 24, 79.9]],
+  falls: [{ x: -5.5, z: 86.5, w: 5, dir: [0, -1] }, { x: 5.5, z: 86.5, w: 5, dir: [0, -1] }]
 };
 const HS_REAL = Object.assign({}, HS_BASE, {
   name: 'Horseshoe Island', par: 2,
@@ -1377,7 +1380,7 @@ function say(big, small, ms) {
 function setLie(x, z) { S.lie = { x, y: hAt(x, z), z }; }
 function startHole(i, keepState) {
   S.hole = i; loadHole(i);
-  if (!keepState) { S.strokes = 0; setLie(H.tee[0], H.tee[1]); S.prevLie = { ...S.lie }; S.heading = headingTo(S.lie.x, S.lie.z); if (H.line && H.line.length > 2) S.heading = Math.atan2(H.line[1][0] - H.tee[0], -(H.line[1][1] - H.tee[1])); }
+  if (!keepState) { S.strokes = 0; setLie(H.tee[0], H.tee[1]); S.prevLie = { ...S.lie }; S.heading = headingTo(S.lie.x, S.lie.z); if (H.line && H.line.length > 2) S.heading = Math.atan2(H.line[1][0] - H.tee[0], -(H.line[1][1] - H.tee[1])); S.pitch = H.pitch0 || 0; }
   else S.lie.y = hAt(S.lie.x, S.lie.z);
   mode = 'aim'; camSnap = true; resetTrail(); autoDisc(); updateHud(); snap();
   if (!keepState) say(H.name, `${ft(Math.hypot(H.basket[0] - H.tee[0], H.basket[1] - H.tee[1]))} ft · ${H.tip}`, 4200);
@@ -1415,7 +1418,11 @@ function airStep(F, d, damp) {
   v.x += (L * lx - D * vx) * DT; v.y += (L * ly - D * vy - G) * DT; v.z += (L * lz - D * vz) * DT;
   // gyroscopic roll from the pitching moment (overpowering an understable disc makes it turn over)
   const cm = d.cm0 - .004 * (F.over || 0) + AERO.cma * a, roll = q * AERO.S * AERO.dia * cm / (Math.max(20, F.spin || 150) * AERO.dI) * damp;
-  if (roll) { _ax.set(vx, vy, vz); n.applyAxisAngle(_ax, roll * DT).normalize(); }
+  if (roll) {
+    const y0 = n.y; _ax.set(vx, vy, vz); n.applyAxisAngle(_ax, roll * DT).normalize();
+    // a real disc that fades hard hyzers out and drops; it doesn't keep rolling over into a sideways glide
+    if (n.y < .9 && n.y < y0 && F.fadeCap !== false) n.applyAxisAngle(_ax, -roll * DT).normalize();
+  }
 }
 const _ax = new THREE.Vector3();
 function discSpeed(d, p) { return d.max * (.25 + .75 * p); } // keeps distance roughly proportional to power
@@ -1514,7 +1521,7 @@ function physStep() {
   }
   if (!F.ground && TREES.length) treeHit(p, v, F);
   if (outOfBounds(p.x, p.z)) return finish('ob');
-  if (F.t > 16) return finish('rest');
+  if (F.t > 40) return finish('rest');
 }
 let resultTimer = 0;
 function finish(kind) {
@@ -2004,9 +2011,17 @@ function playNow(e) {
   if (playing || $('play').disabled) return; playing = true;
   try { audio(); } catch (err) {}
   $('play').textContent = 'Building the hole…';
-  setTimeout(() => { try { S.started = true; startHole(0); $('intro').hidden = true; document.body.classList.remove('intro'); } catch (err) { playing = false; showErr(err.message); } }, 30);
+  setTimeout(() => { try { S.started = true; startHole(0); $('intro').hidden = true; document.body.classList.remove('intro'); try { history.pushState({ dg: 'play' }, ''); } catch (er) {} } catch (err) { playing = false; showErr(err.message); } }, 30);
 }
 $('play').addEventListener('click', playNow);
+// browser back button: return to the start menu
+addEventListener('popstate', () => {
+  if (!playing) return;
+  playing = false; clearTimeout(resultTimer); mode = 'aim'; S.started = false;
+  $('card').hidden = true; $('intro').hidden = false; document.body.classList.add('intro');
+  $('play').textContent = 'Play'; $('shot').className = ''; $('msg').classList.remove('show');
+  pickCourse();
+});
 $('play').addEventListener('touchend', playNow);
 document.addEventListener('touchmove', e => e.preventDefault(), { passive: false });
 document.addEventListener('gesturestart', e => e.preventDefault());
