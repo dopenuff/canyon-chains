@@ -24,7 +24,7 @@ Rules:
 
 The scripts are plain (non-module) files that share global names, so the order in `index.html` matters:
 
-`js/core.js` → `environments/holes-classic.js`, `horseshoe-island.js`, `waterfall-steps.js`, `playroom-command.js` → `js/courses.js` → `environments/lighting.js`, `materials.js` → `js/terrain.js` → `environments/scenery.js` → `js/world.js`, `game.js`, `physics.js`, `controls.js`, `camera.js`, `main.js`
+`js/core.js` → `environments/holes-classic.js`, `horseshoe-island.js`, `waterfall-steps.js`, `playroom-command.js`, `horseshoe-valley.js` → `js/courses.js` → `environments/lighting.js`, `materials.js` → `js/terrain.js` → `environments/scenery.js` → `js/world.js`, `game.js`, `physics.js`, `controls.js`, `camera.js`, `main.js`
 
 ## Running locally
 

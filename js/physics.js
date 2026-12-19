@@ -32,7 +32,7 @@ function airStep(F, d, damp) {
   if (roll) {
     const y0 = n.y; _ax.set(vx, vy, vz); n.applyAxisAngle(_ax, roll * DT).normalize();
     // a real disc that fades hard hyzers out and drops; it doesn't keep rolling over into a sideways glide
-    if (n.y < .9 && n.y < y0 && F.fadeCap !== false) n.applyAxisAngle(_ax, -roll * DT).normalize();
+    if (n.y < (F.capY || .9) && n.y < y0 && F.fadeCap !== false) n.applyAxisAngle(_ax, -roll * DT).normalize();
   }
 }
 const _ax = new THREE.Vector3();
