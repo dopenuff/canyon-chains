@@ -1659,8 +1659,9 @@ function updateCamera() {
     const f = fwd(S.heading); camDir.copy(f);
     const base = new THREE.Vector3(S.lie.x, S.lie.y, S.lie.z);
     want = base.clone().addScaledVector(f, -1.7).addScaledVector(new THREE.Vector3(-f.z, 0, f.x), .35); want.y = S.lie.y + 1.75;
-    const t = base.clone().addScaledVector(f, 60);
-    look = new THREE.Vector3(t.x, lerp(S.lie.y + 1.5, hAt(t.x, t.z) + 1.6, .55), t.z);
+    // look along your aim at eye level; follow the slope a little, but never tilt up at cliffs behind the basket
+    const D = clamp(distToBasket(), 12, 60), t = base.clone().addScaledVector(f, D);
+    look = new THREE.Vector3(t.x, S.lie.y + 1.5 + clamp(hAt(t.x, t.z) - S.lie.y, -12, 4) * .5, t.z);
     want = safeCam(want, base.clone().add(new THREE.Vector3(0, 1.6, 0)));
   }
   if (camSnap) { camPos.copy(want); camLook.copy(look); camSnap = false; }
