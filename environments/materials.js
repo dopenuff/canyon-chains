@@ -100,6 +100,13 @@ vec3 ground_=mix(gr_,dt_,smoothstep(.66,.8,mac2_*.6+macro_*.45)*.8);
 ground_=mix(ground_,mix(dt_,rk_,.5)*uGroundT,uDry*(.75+.25*macro_));rk_*=uRockT;
 float rockW_=smoothstep(.32,.58,slope_+(rk_.r-.2)*.5);
 float mossW_=uMoss*smoothstep(.85,.45,slope_)*smoothstep(.35,.65,mac2_+.2);
+// Sandstone sediment bands, restricted to the warm Horseshoe palette.
+float canyon_=step(1.6,uRockT.r)*step(uRockT.b,.7);
+float strataY_=P_.y+sin(P_.x*.027)*1.8+sin(P_.z*.034)*1.2+macro_*2.;
+float beds_=sin(strataY_*1.22)+.45*sin(strataY_*3.7)+.25*sin(strataY_*8.1);
+float seams_=smoothstep(.65,.98,sin(strataY_*.48));
+vec3 sediment_=mix(vec3(.72,.43,.28),vec3(1.23,1.08,.83),smoothstep(-.8,.8,beds_));
+rk_*=mix(vec3(1.),sediment_*(1.-.23*seams_),canyon_*.8);
 vec3 rock_=mix(rk_,ms_,mossW_);
 vec3 col_=mix(ground_,rock_,rockW_);
 float wet_=1.-smoothstep(uWl+.3,uWl+1.8,P_.y);
