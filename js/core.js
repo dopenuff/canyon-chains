@@ -7,9 +7,9 @@ const G = 9.8, DT = 1 / 120, DISC_R = 0.15, FT = 3.281;
 
 /* ---------- discs ---------- */
 const DISCS = [
-  { id: 'driver', name: 'Driver', fn: [11, 5, -1, 2], turn: .12, max: 40, fade: .4, vt: 26, cl0: .08, cd0: .065, cm0: -.002, la: 5, color: '#e8613c' },
-  { id: 'mid', name: 'Mid', fn: [5, 5, -1, 1], turn: .1, max: 32, fade: .25, vt: 21, cl0: .09, cd0: .08, cm0: -.0005, la: 6, color: '#2f8fd8' },
-  { id: 'putter', name: 'Putter', fn: [2, 3, 0, 1], turn: .03, max: 22, fade: .1, vt: 15, cl0: .1, cd0: .1, cm0: 0, la: 8, color: '#ffd23f' }
+  { id: 'driver', name: 'Driver', fn: [11, 5, -1, 2], turn: .12, max: 40, fade: .4, vt: 26, cl0: .1, cd0: .062, m: .176, cm0: -.002, cma: .004, la: 5, hRange: [-8, 65], bendK: 1, color: '#e8613c' },
+  { id: 'mid', name: 'Mid', fn: [5, 5, -1, 1], turn: .1, max: 33, fade: .25, vt: 21, cl0: .15, cd0: .072, m: .172, cm0: -.0005, cma: .003, la: 4, hRange: [-4, 14], bendK: .8, color: '#2f8fd8' },
+  { id: 'putter', name: 'Putter', fn: [2, 3, 0, 1], turn: .03, max: 25, fade: .1, vt: 15, cl0: .19, cd0: .085, m: .168, cm0: 0, cma: .0006, la: 6, hRange: [4.5, 9], bendK: .3, color: '#ffd23f' }
 ];
 
 /* ---------- noise ---------- */

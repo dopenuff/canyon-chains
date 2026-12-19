@@ -24,11 +24,11 @@ function airStep(F, d, damp) {
   const v = F.v, n = F.n, w = F.wind || WIND0, ux = v.x - w.x, uy = v.y - w.y, uz = v.z - w.z, sp = Math.hypot(ux, uy, uz) || 1e-3, vx = ux / sp, vy = uy / sp, vz = uz / sp;
   const dn = vx * n.x + vy * n.y + vz * n.z, a = Math.asin(clamp(-dn, -1, 1));
   let lx = n.x - dn * vx, ly = n.y - dn * vy, lz = n.z - dn * vz; const ll = Math.hypot(lx, ly, lz) || 1; lx /= ll; ly /= ll; lz /= ll;
-  const q = .5 * AERO.rho * sp * sp, qa = q * AERO.S / AERO.m;
+  const m = d.m || AERO.m, q = .5 * AERO.rho * sp * sp, qa = q * AERO.S / m; // lighter discs are pushed around more by the air (and by wind)
   const L = qa * aeroCL(a, d) * damp, D = qa * Math.min(1.2, d.cd0 + AERO.cda * (a - AERO.a0) ** 2) * (1 + (F.wob || 0) * .9);
   v.x += (L * lx - D * vx) * DT; v.y += (L * ly - D * vy - G) * DT; v.z += (L * lz - D * vz) * DT;
   // gyroscopic roll from the pitching moment (overpowering an understable disc makes it turn over)
-  const cm = d.cm0 - .004 * (F.over || 0) + AERO.cma * a, roll = q * AERO.S * AERO.dia * cm / (Math.max(20, F.spin || 150) * AERO.dI) * damp;
+  const cm = d.cm0 - .004 * (F.over || 0) + (d.cma ?? AERO.cma) * a, roll = q * AERO.S * AERO.dia * cm / (Math.max(20, F.spin || 150) * AERO.dI * m / AERO.m) * damp;
   if (roll) {
     const y0 = n.y; _ax.set(vx, vy, vz); n.applyAxisAngle(_ax, roll * DT).normalize();
     // a real disc that fades hard hyzers out and drops; it doesn't keep rolling over into a sideways glide
@@ -37,7 +37,7 @@ function airStep(F, d, damp) {
 }
 const _ax = new THREE.Vector3();
 function discSpeed(d, p) { return d.max * (.25 + .75 * p); } // keeps distance roughly proportional to power
-function bankAngle(b) { return .9 * b; } // swing bend -1..1 to release tilt, up to about 50 degrees
+function bankAngle(b) { return .9 * b * (DISCS[S.discIdx].bendK ?? 1); } // swing bend -1..1 to release tilt, up to about 50 degrees
 function launchAngle(power, la) { return (la == null ? DISCS[S.discIdx].la : la) + 3 * power; } // degrees
 const COMFORT = .85; // power above this is the red zone: more distance, less control
 function overpower(p) { return clamp((p - COMFORT) / (1 - COMFORT), 0, 1); }
@@ -66,7 +66,7 @@ function launch(power, aimOff, bank, noComp, hMul, shake) {
   const curveAmp = over * Math.abs(bank) * (.6 + .4 * Math.random());
   const intendedAim = aimOff; aimOff += aimErr * (1 + Math.abs(bank)); bank = clamp(bank + bankErr + Math.sign(bank) * curveAmp, -1, 1);
   const h = S.heading + aimOff + (noComp ? 0 : -bank * 0.5);
-  const sp = discSpeed(d, power), f = fwd(h), laDeg = clamp(launchAngle(power, hMul) + S.pitch * 57.3, -15, 75); // aim up or down by looking up or down // swing length sets launch angle, power adds a little
+  const sp = discSpeed(d, power), f = fwd(h), laDeg = clamp(launchAngle(power, hMul), -12, 75); // launch angle comes from the swing only, measured from the horizon; looking down a cliff no longer throws the disc into the ground // swing length sets launch angle, power adds a little
   shot = { over, wob, aimErr, bankErr, intendedAim, pow: power, tgt: meter.target, reach: meter.reach, hMul: laDeg, hLbl: heightLabel(laDeg, d.la + 3 * power), aim: aimOff, bank, d0: distToBasket(), lie: { x: S.lie.x, z: S.lie.z }, passD: 1e9, passY: 0 };
   flight.p.set(S.lie.x, S.lie.y + 1.15, S.lie.z).addScaledVector(f, .4);
   flight.over = over; flight.wob = wob;

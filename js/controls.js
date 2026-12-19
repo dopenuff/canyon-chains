@@ -45,14 +45,15 @@ function precisionMove(x, y) {
   }
 }
 // the upswing: its direction (relative to where the camera faces) and its bend are the throw
-function heightLabel(deg, la0) { return deg < la0 - 1.5 ? 'Low' : deg <= la0 + 3.5 ? 'Normal' : deg < 30 ? 'High' : 'Sky'; }
+function heightLabel(deg, la0) { return deg < 0 ? 'Down' : deg < la0 - 1.5 ? 'Low' : deg <= la0 + 3.5 ? 'Normal' : deg < 30 ? 'High' : 'Sky'; }
 function swingShape(st) {
   const S0 = st[0], E = st[st.length - 1], cx = E.x - S0.x, cy = E.y - S0.y, len = Math.hypot(cx, cy) || 1;
   let dev = 0;
   for (const p of st) { const c = (cx * (p.y - S0.y) - cy * (p.x - S0.x)) / len; if (Math.abs(c) > Math.abs(dev)) dev = c; }
   const ang = Math.atan2(cx, -cy);
   const la0 = DISCS[S.discIdx].la, L = -cy / innerHeight; // swing length = launch angle in degrees
-  const hMul = L < .18 ? lerp(1, la0 - 1, clamp(L / .18, 0, 1)) : L < .42 ? lerp(la0 - 1, la0 + 2, (L - .18) / .24) : lerp(la0 + 2, 65, clamp((L - .42) / .33, 0, 1) ** 1.3);
+  const hr = DISCS[S.discIdx].hRange || [-8, 65]; // driver: low line to sky lob; mid: near-flat; putter: always chest level
+  const hMul = L < .18 ? lerp(hr[0], la0 - 1, clamp(L / .18, 0, 1)) : L < .42 ? lerp(la0 - 1, la0 + 2, (L - .18) / .24) : lerp(la0 + 2, hr[1], clamp((L - .42) / .33, 0, 1) ** 1.3);
   const hLbl = heightLabel(hMul, la0);
   return { aim: clamp(ang, -.8, .8) * .55, bank: clamp(-dev / len * 6, -1, 1), rise: -cy, hMul, hLbl };
 }
