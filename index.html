@@ -104,6 +104,15 @@ body.intro #fit,body.intro #fs,body.intro #nose{display:none}
   #card table{margin:4px 0 10px;font-size:14px}
 }
 #rot{z-index:9}
+.pick{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:2px 0 6px}
+.pick span{font-size:12px;font-weight:800;opacity:.7;width:100%}
+.pick button{width:auto!important;flex:0 0 auto;margin:0!important;min-height:32px;font-size:13px;padding:0 12px;background:rgba(0,0,0,.08);color:inherit;border:2px solid transparent}
+.pick button.on{border-color:#b8451f;background:rgba(184,69,31,.14)}
+.pick button:disabled{opacity:.35}
+.pick button.sty{flex:1 1 0;min-height:0;padding:5px 8px 4px;border-radius:12px;display:flex;flex-direction:column;align-items:center;gap:2px}
+.pick button.sty b{font-size:12px}
+.pick button.sty svg{display:block;border-radius:8px}
+@media (orientation:landscape){#intro #styles{grid-column:1;grid-row:3;margin:0}#intro #courses{grid-column:1;grid-row:4;margin:0}#intro .sheet button#play{grid-column:1;grid-row:5}#intro .steps{grid-row:1 / span 5!important}}
 #rot .sheet{text-align:center}
 #rot svg{width:72px;height:72px;margin:4px auto 10px;display:block}
 #rot .alt{background:transparent;color:#b8451f;margin-top:6px}
@@ -137,13 +146,15 @@ body.intro #fit,body.intro #fs,body.intro #nose{display:none}
 <div class="ov" id="intro">
   <div class="sheet">
     <h1>Canyon Chains</h1>
-    <p>One hole, 500 yards, from a high overlook down to a waterfall basin. Your thumb is your arm.</p>
+    <p>Choose a style, then a course.</p>
     <ul class="steps">
       <li><svg viewBox="0 0 54 54"><circle cx="27" cy="34" r="9" fill="#e8613c"/><path d="M27 12v10" stroke="#2a1608" stroke-width="3" stroke-linecap="round"/></svg><span><b>Power.</b> Hold low on the screen and pull DOWN. Stay out of the red RISK zone.</span></li>
       <li><svg viewBox="0 0 54 54"><path d="M27 44V12" stroke="#2a1608" stroke-width="3" stroke-linecap="round"/><path d="M19 20l8-8 8 8" fill="none" stroke="#2a1608" stroke-width="3" stroke-linecap="round"/></svg><span><b>Throw.</b> Swing UP and let go. A straight swing flies straight; a longer swing throws higher.</span></li>
       <li><svg viewBox="0 0 54 54"><path d="M27 46C10 34 12 18 30 9" fill="none" stroke="#2a1608" stroke-width="3" stroke-linecap="round"/><path d="M23 8l8 1-3 7" fill="none" stroke="#2a1608" stroke-width="3" stroke-linecap="round"/></svg><span><b>Curve.</b> Bend the upswing to curve the disc. A smooth swing is a perfect release.</span></li>
       <li><svg viewBox="0 0 54 54"><path d="M10 27h34" stroke="#2a1608" stroke-width="3" stroke-linecap="round"/><path d="M16 21l-6 6 6 6M38 21l6 6-6 6" fill="none" stroke="#2a1608" stroke-width="3" stroke-linecap="round"/></svg><span><b>Aim.</b> Drag the upper screen to look left, right, up or down. The throw follows your view. Nose button: up or down.</span></li>
     </ul>
+    <div id="styles" class="pick" role="group" aria-label="Style"></div>
+    <div id="courses" class="pick" role="group" aria-label="Course"></div>
     <button id="play" type="button" disabled>Loading scenery…</button>
   </div>
 </div>
@@ -367,6 +378,96 @@ HOLES.splice(0, HOLES.length, {
   forest: { n: 950, palette: ['#365b29', '#456b31', '#557b37', '#294c30'] }
 });
 
+
+/* Horseshoe Island: Daniel's signature hole. Tee on the canyon rim, basket on top of the butte inside a river horseshoe.
+   Only two places to stand: the tee and the island. A miss anywhere else is a re-tee. Same shape, par and distance in both skins. */
+const HS_C = [0, -129];
+function hsHeight(x, z) {
+  const dx = x - HS_C[0], dz = z - HS_C[1], n = fbm3(x * .03, 2, z * .03, 4), broad = fbm3(x * .008, 5, z * .008, 3);
+  const a = Math.atan2(dx, -dz), r0 = Math.hypot(dx, dz), rr = r0 + n * 3.5 + broad * 5, rw = r0 + n * 1.5 + broad * 4 * sst(20, 60, Math.hypot(x, z));
+  let h;
+  if (rr < 30) h = 32 + n * .7;                                         // butte top: the island green
+  else if (rr < 47) h = terr(lerp(32, 3, sst(30, 47, rr)), 5.5, .26) + n * 1.2; // butte cliffs with ledges
+  else if (rr < 55) h = 2.4 + n * .4;                                    // green strip at the butte foot
+  else if (rr < 92 && rw < 99) h = lerp(2.4, -3.2, sst(55, 61, rr)) + sst(86, 92, rr) * 5.6; // the river
+  else if (rw < 99) h = 2.4 + n * .5;                                    // outer bank
+  else if (rw < 126) h = terr(2.4 + 67.6 * Math.pow(clamp((rw - 99) / 27, 0, 1), 2.2), 6, .24) + n * 1.5; // canyon wall, sheer at the top
+  else h = 70 + broad * 2 + n * .8;                                      // rim plateau
+  // the neck: on the far (north) side the butte joins the canyon, so the river bends around it
+  const nk = 1 - sst(.28, .5, Math.abs(a));
+  if (nk > 0 && rr > 40 && rr < 125) h = lerp(h, Math.max(h, terr(lerp(30, 68, sst(60, 125, rr)), 6, .24) + n * 1.5), nk);
+  // flat tee pad on the rim, a few steps back from the edge
+  h = lerp(h, 70.4, 1 - sst(3, 7, Math.hypot(x, z + 1.5)));
+  return h;
+}
+const HS_BASE = {
+  par: 3, wl: 0, obH: 500, cap: 6, island: [HS_C[0] - 4, HS_C[1] + 2, 29, 28],
+  tee: [0, 0], basket: [HS_C[0] - 4, HS_C[1] + 2], bounds: [-175, 175, -290, 45], center: [0, -132],
+  line: [[0, 0], [HS_C[0] - 4, HS_C[1] + 2]],
+  hf: hsHeight, falls: [], beams: []
+};
+/* Waterfall Steps: a par 3 straightaway up three island tiers. Water and waterfall edges all around;
+   fall off a side and you throw again from your last spot. */
+const WS_T = [[0, -75, 24, 16, 10], [0, -130, 20, 15, 20], [0, -186, 26, 18, 30]]; // x, z, half width, half depth, height
+const WS_ISLETS = [[14, -104, 6, 6], [-12, -158, 5, 14]];
+function wsHeight(x, z, open) {
+  const n = fbm3(x * .05, 3, z * .05, 3), broad = fbm3(x * .01, 8, z * .01, 3);
+  let h = -4 + n * .6;
+  if (!open) { // forested basin walls around the falls
+    const wall = Math.max(sst(62, 100, Math.abs(x) + broad * 14), sst(-228, -262, z + broad * 10), sst(55, 90, z));
+    h = lerp(h, 38 + broad * 10 + n * 3, wall);
+    h = lerp(h, terr(h, 5, .25), sst(-215, -232, z)); // ledges in the back cliff
+  }
+  for (const [cx, cz, hx, hz, ht] of WS_T) {
+    const d = Math.max(Math.abs(x - cx) - hx, Math.abs(z - cz) - hz) + n * 1.6;
+    h = Math.max(h, lerp(-4, ht + n * .4, 1 - sst(-1, 3.5, d)));
+  }
+  for (const [cx, cz, r, ht] of WS_ISLETS) { const d = Math.hypot(x - cx, z - cz) - r + n * 1.2; h = Math.max(h, lerp(-4, ht + n * .5, 1 - sst(0, 2, d))); }
+  const tee = Math.hypot(x, z + 2) - 8 + n; h = Math.max(h, lerp(-4, 15, 1 - sst(0, 3, tee)));
+  return h;
+}
+const WS_FALLS = [];
+for (const [cx, cz, hx, hz] of WS_T) WS_FALLS.push({ x: cx, z: cz + hz + 1, w: hx * 1.7, dir: [0, 1] }, { x: cx - hx - 1, z: cz, w: hz * 1.5, dir: [-1, 0] }, { x: cx + hx + 1, z: cz, w: hz * 1.5, dir: [1, 0] });
+const WS_BASE = {
+  par: 3, wl: 0, obH: 500, tee: [0, 0], basket: [0, -190], bounds: [-120, 120, -280, 60], center: [0, -110],
+  line: [[0, 0], [0, -190]], clear: [-34, 34, -210, 12], beams: []
+};
+const HS_REAL = Object.assign({}, HS_BASE, {
+  name: 'Horseshoe Island', par: 2,
+  tip: 'From the canyon rim down onto the butte in the river bend. Land on the island or re-tee.',
+  fog: ['#e3c4a2', .0016], fogSun: '#ffd9a8', sunCol: '#ffe0b8',
+  pal: { moss: .05 }, tint: { rock: [1.75, .86, .58], ground: [1.25, .92, .66], dry: .82, water: '#2f8a86' },
+  forest: { n: 70, scale: .45, palette: ['#5d6b34', '#6f7a3c', '#4f5e2e'] }
+});
+const HS_FANT = Object.assign({}, HS_BASE, {
+  name: 'Rainbow Island', par: 2,
+  tip: 'The same hole, gone green: a rainbow over the bend and a waterfall off the island. Land on it or re-tee.',
+  fog: ['#bfe3e6', .0014], fogSun: '#fff2c8', sunCol: '#fff3d6',
+  pal: { moss: .95 }, tint: { rock: [1.25, 1.35, 1.05], ground: [1.1, 1.15, 1], dry: 0, water: '#1fa3c4', glow: .1 },
+  rainbow: true, falls: [{ x: -4, z: -97, w: 9, dir: [0, 1] }, { x: -36, z: -118, w: 6, dir: [-1, .3] }],
+  forest: { n: 260, scale: .75, palette: ['#3f8a2c', '#56a034', '#2f7a3a'] }
+});
+const WS_REAL = Object.assign({}, WS_BASE, {
+  name: 'Waterfall Steps',
+  tip: 'Straight up three island tiers. Fall off a side and you throw again from your last spot.',
+  hf: (x, z) => wsHeight(x, z, false), falls: WS_FALLS.concat([{ x: 0, z: -232, w: 30, dir: [0, 1] }]),
+  fog: ['#b9cfc8', .0024], fogSun: '#f1ead0', sunCol: '#fff0d6',
+  pal: { moss: .9 }, tint: { water: '#1d6a63', glow: .04 },
+  forest: { n: 900, palette: ['#2f5a24', '#3d6a2a', '#28502a'] }
+});
+const WS_FANT = Object.assign({}, WS_BASE, {
+  name: 'Waterfall Steps · Water World',
+  tip: 'The same tiers floating in an endless violet sea. Fall off a side and you throw again from your last spot.',
+  hf: (x, z) => wsHeight(x, z, true), falls: WS_FALLS,
+  fog: ['#e2b8ff', .0018], fogSun: '#ffd6f2', sunCol: '#ffe6f6',
+  pal: { moss: .4 }, tint: { rock: [1.1, .8, 1.25], ground: [1, 1, 1], water: '#8a3cff', glow: .35, sky: '#f3c4ff' },
+  forest: { n: 0, palette: ['#ffffff'] }
+});
+const COURSES = {
+  horseshoe: { name: 'Horseshoe Island · par 2', real: HS_REAL, fantasy: HS_FANT },
+  steps: { name: 'Waterfall Steps · par 3', real: WS_REAL, fantasy: WS_FANT },
+  cascade: { name: 'Cascade Falls · par 5', real: HOLES[0] }
+};
 /* ---------- renderer, atmosphere, post ---------- */
 // Fog with sun scattering and low-lying haze, applied to every material
 THREE.ShaderChunk.fog_pars_vertex = '#ifdef USE_FOG\nvarying float vFogDepth;varying vec3 vFogW;\n#endif';
@@ -526,7 +627,8 @@ const TU = {
   uCave: { value: new THREE.Vector4(1e5, 1e5, 1e5, 1e5) }, uCaveTop: { value: -1e5 }, uSkyL: { value: new THREE.Vector4(1e5, 1e5, 1e5, 1e5) },
   tRockD: { value: tex('a/rock_face_03_diff.jpg') }, tRockN: { value: tex('a/rock_face_03_nor.jpg') },
   tMossD: { value: tex('a/mossy_rock_diff.jpg') }, tGrassD: { value: tex('a/leafy_grass_diff.jpg') }, tGrassN: { value: tex('a/leafy_grass_nor.jpg') },
-  tDirtD: { value: tex('a/forest_ground_04_diff.jpg') }, tBedD: { value: tex('a/river_small_rocks_diff.jpg') }
+  tDirtD: { value: tex('a/forest_ground_04_diff.jpg') }, tBedD: { value: tex('a/river_small_rocks_diff.jpg') },
+  uRockT: { value: new THREE.Vector3(1, 1, 1) }, uGroundT: { value: new THREE.Vector3(1, 1, 1) }, uDry: { value: 0 }
 };
 function landMaterial() {
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .92, metalness: 0, envMapIntensity: .6 });
@@ -543,7 +645,7 @@ vec3 wn_=objectNormal;
 wn_=mat3(instanceMatrix)*wn_;
 #endif
 vWNrm=normalize(mat3(modelMatrix)*wn_);`);
-    sh.fragmentShader = `uniform sampler2D tDet,tRockD,tRockN,tMossD,tGrassD,tGrassN,tDirtD,tBedD;uniform float uWl,uMoss,uCaveTop;uniform vec4 uCave,uSkyL;
+    sh.fragmentShader = `uniform sampler2D tDet,tRockD,tRockN,tMossD,tGrassD,tGrassN,tDirtD,tBedD;uniform float uWl,uMoss,uCaveTop,uDry;uniform vec4 uCave,uSkyL;uniform vec3 uRockT,uGroundT;
 varying vec3 vWPos;varying vec3 vWNrm;
 vec3 dec_(vec4 c){return pow(c.rgb,vec3(2.2));}\n` + sh.fragmentShader
       .replace('#include <map_fragment>', `vec3 N_=normalize(vWNrm);vec3 P_=vWPos;
@@ -557,6 +659,7 @@ float macro_=texture2D(tDet,P_.xz*.004).b,mac2_=texture2D(tDet,P_.xz*.017).g;
 float slope_=1.-N_.y;
 gr_*=mix(vec3(.55,.85,.4),vec3(.8,1.,.5),macro_);
 vec3 ground_=mix(gr_,dt_,smoothstep(.66,.8,mac2_*.6+macro_*.45)*.8);
+ground_=mix(ground_,mix(dt_,rk_,.5)*uGroundT,uDry*(.75+.25*macro_));rk_*=uRockT;
 float rockW_=smoothstep(.32,.58,slope_+(rk_.r-.2)*.5);
 float mossW_=uMoss*smoothstep(.85,.45,slope_)*smoothstep(.35,.65,mac2_+.2);
 vec3 rock_=mix(rk_,ms_,mossW_);
@@ -703,11 +806,13 @@ function forest(Hd) {
     if (y < Hd.wl + 1.2) continue;
     const n = tNormal(x, z); if (n.y < .86) continue;
     const pd = playDist(Hd, x, z), clump = fbm3(x * .03, 9, z * .03, 3);
-    if (pd < 19 || clump < -.05 && pd < 70) continue;
+    if ((pd < 19 && !Hd.island) || clump < -.05 && pd < 70) continue;
+    if (Hd.island && Math.hypot(x - Hd.island[0], z - Hd.island[1]) < Hd.island[2] + 3) continue;
+    if (Hd.clear && x > Hd.clear[0] && x < Hd.clear[1] && z > Hd.clear[2] && z < Hd.clear[3]) continue;
     if (Hd.cave && x > Hd.cave[0] - 4 && x < Hd.cave[1] + 4 && z < Hd.cave[3] + 4) continue;
     if (Math.hypot(x - Hd.tee[0], z - Hd.tee[1]) < 18 || Math.hypot(x - Hd.basket[0], z - Hd.basket[1]) < 14) continue;
     const kind = fbm3(x * .02, 4, z * .02, 2) + (y > 20 ? .35 : 0) > .1 ? 'pine' : 'round';
-    const sc = kind === 'pine' ? 24 + Math.random() * 11 : 17 + Math.random() * 8;
+    const sc = (kind === 'pine' ? 24 + Math.random() * 11 : 17 + Math.random() * 8) * (F.scale || 1);
     if (pd < 12 + sc * .3) continue;
     items.push({ x, y: y - .3, z, sc, kind });
   }
@@ -956,6 +1061,38 @@ function buildBasket(x, y, z) {
   return g;
 }
 
+/* ---------- rainbow arc behind the basket ---------- */
+function buildRainbow(Hd) {
+  const m = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false,
+    vertexShader: 'varying vec2 vU;void main(){vU=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    fragmentShader: 'varying vec2 vU;vec3 hue(float h){return clamp(abs(mod(h*6.+vec3(0.,4.,2.),6.)-3.)-1.,0.,1.);}void main(){float r=vU.x;vec3 c=hue(.83*(1.-r));float a=smoothstep(0.,.15,r)*smoothstep(1.,.85,r)*.6;gl_FragColor=vec4(c*a,a);}'
+  });
+  const R0 = 230, R1 = 262, seg = 96, P = [], U = [], I = [];
+  for (let i = 0; i <= seg; i++) { const a = i / seg * Math.PI; for (const [k, R] of [[0, R0], [1, R1]]) { P.push(Math.cos(a) * R, Math.sin(a) * R, 0); U.push(k, i / seg); } }
+  for (let i = 0; i < seg; i++) { const b = i * 2; I.push(b, b + 1, b + 2, b + 1, b + 3, b + 2); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I);
+  const mesh = new THREE.Mesh(g, m); mesh.position.set(Hd.basket[0], -95, Hd.basket[1] - 230); mesh.renderOrder = 4; mesh.frustumCulled = false;
+  return mesh;
+}
+/* ---------- glowing crystals (fantasy skin) ---------- */
+function crystalField(Hd) {
+  const g = new THREE.Group(), geo = new THREE.OctahedronGeometry(1, 0).scale(.45, 1.6, .45).translate(0, 1.1, 0);
+  const cols = ['#5ff2ff', '#c77dff', '#ff7ad9', '#7dffb0'];
+  cols.forEach((c, ci) => {
+    const m = new THREE.MeshStandardMaterial({ color: C(c), emissive: C(c), emissiveIntensity: 1.6, roughness: .2, metalness: .1 });
+    const im = new THREE.InstancedMesh(geo, m, Math.ceil(Hd.crystals / cols.length)), mt = new THREE.Matrix4(), q = new THREE.Quaternion(), sv = new THREE.Vector3(), p = new THREE.Vector3();
+    let k = 0;
+    for (let t = 0; t < 4000 && k < im.count; t++) {
+      const b = Hd.bounds, x = b[0] + Math.random() * (b[1] - b[0]), z = b[2] + Math.random() * (b[3] - b[2]), y = hAt(x, z);
+      if (y < Hd.wl + .5 || tNormal(x, z).y > .8 || Math.hypot(x - Hd.tee[0], z - Hd.tee[1]) < 20) continue;
+      q.setFromEuler(new THREE.Euler((Math.random() - .5) * .9, Math.random() * 6.3, (Math.random() - .5) * .9));
+      sv.setScalar(1.2 + Math.random() * 3.5); p.set(x, y - .5, z); im.setMatrixAt(k++, mt.compose(p, q, sv));
+    }
+    im.count = k; g.add(im);
+  });
+  return g;
+}
 /* ---------- world build ---------- */
 let world = new THREE.Group(); scene.add(world);
 let H, obs = [], basketPos, caveLight = null;
@@ -967,6 +1104,9 @@ function loadHole(i) {
   setAtmosphere(H);
   const P = H.pal;
   TU.uWl.value = H.wl; TU.uMoss.value = P.moss;
+  { const T = H.tint || {}; TU.uRockT.value.set(...(T.rock || [1, 1, 1])); TU.uGroundT.value.set(...(T.ground || [1, 1, 1])); TU.uDry.value = T.dry || 0;
+    waterMat.color.copy(C(T.water || '#1d3a36')); waterMat.emissive.copy(C(T.water || '#000000')).multiplyScalar(T.glow || 0);
+    skyMat.color.copy(C(T.sky || '#ffffff')); }
   if (H.cave) { TU.uCave.value.set(H.cave[0], H.cave[1], H.cave[2], H.cave[3]); TU.uCaveTop.value = H.cave[4]; TU.uSkyL.value.set(...H.sky1); }
   else { TU.uCave.value.set(1e5, 1e5, 1e5, 1e5); TU.uCaveTop.value = -1e5; TU.uSkyL.value.set(1e5, 1e5, 1e5, 1e5); }
   world.add(...buildTerrain(H));
@@ -978,6 +1118,8 @@ function loadHole(i) {
   TREES = []; TGRID = new Map(); meter.last = null; meter.key = ''; shotFb = null; shot = null; $('shot').className = '';
   world.add(forest(H));
   world.add(dressing(H));
+  if (H.crystals) world.add(crystalField(H));
+  if (H.rainbow) world.add(buildRainbow(H));
   basketPos = new THREE.Vector3(H.basket[0], hAt(H.basket[0], H.basket[1]), H.basket[1]);
   world.add(buildBasket(basketPos.x, basketPos.y, basketPos.z));
   world.add(buildBeacon(basketPos));
@@ -1363,6 +1505,15 @@ function finish(kind) {
   const thrown = Math.hypot(F.p.x - S.lie.x, F.p.z - S.lie.z), drop = Math.round((S.lie.y - hAt(F.p.x, F.p.z)) * FT);
   const stats = `${lastThrowTxt} · peak ${ft(F.maxY - S.lie.y)} ft`;
   if (kind === 'chains') { sfx.chains(); F.p.set(basketPos.x, basketPos.y + .7, basketPos.z); resultTimer = setTimeout(holeDone, 1700); say('Chains!', `${ft(thrown)} ft · ${stats}`, 1700); return; }
+  if (H.island) {
+    const I = H.island, onI = kind !== 'water' && kind !== 'ob' && Math.hypot(F.p.x - I[0], F.p.z - I[1]) < I[2] && hAt(F.p.x, F.p.z) > I[3];
+    if (!onI) {
+      if (kind === 'water') sfx.splash();
+      S.strokes++;
+      say(kind === 'water' ? 'In the river' : 'Missed the island', 'Re-tee · +1 penalty', 2200);
+      resultTimer = setTimeout(() => nextLie({ x: H.tee[0], z: H.tee[1] }), 2200); return;
+    }
+  }
   if (kind === 'water' || kind === 'ob') {
     if (kind === 'water') sfx.splash();
     S.strokes++;
@@ -1381,7 +1532,7 @@ function finish(kind) {
   resultTimer = setTimeout(() => nextLie({ x: F.p.x, z: F.p.z }), 2000);
 }
 function nextLie(l) {
-  if (S.strokes >= 9) { S.strokes = 9; return holeDone(true); }
+  const cap = H.cap || 9; if (S.strokes >= cap) { S.strokes = cap; return holeDone(true); }
   miniPath.push({ x: S.lie.x, z: S.lie.z }); S.prevLie = { ...S.lie }; setLie(l.x, l.z);
   S.heading = headingTo(S.lie.x, S.lie.z);
   mode = 'aim'; camLerp = .05; autoDisc(); updateHud(); snap();
@@ -1772,6 +1923,25 @@ function snap() { window.claude?.hot?.snapshot?.(() => ({ hole: S.hole, strokes:
 let assetsReady = false, pendingStart = null;
 manager.onProgress = (u, l, t) => { if (!assetsReady) $('play').textContent = `Loading scenery ${Math.round(l / t * 100)}%`; };
 manager.onLoad = () => { assetsReady = true; $('play').disabled = false; $('play').textContent = 'Play'; if (pendingStart) { const f = pendingStart; pendingStart = null; f(); } };
+let courseKey = 'horseshoe', styleKey = 'real';
+function pickCourse(k, st) {
+  if (k) courseKey = k; if (st) styleKey = st;
+  const c = COURSES[courseKey], hole = c[styleKey] || c.real;
+  HOLES.splice(0, HOLES.length, hole); S.scores = [];
+  [...$('styles').children].forEach(b => b.classList.toggle('on', b.dataset.s === styleKey));
+  [...$('courses').querySelectorAll('button')].forEach(b => { b.classList.toggle('on', b.dataset.k === courseKey); b.disabled = !COURSES[b.dataset.k][styleKey]; });
+  if (assetsReady && !playing) { loadHole(0); setLie(H.tee[0], H.tee[1]); S.heading = headingTo(S.lie.x, S.lie.z); updateHud(); }
+}
+function styleLogo(c) {
+  return `<svg viewBox="0 0 72 48" width="72" height="48" aria-hidden="true"><rect width="72" height="48" rx="8" fill="${c.sky}"/>${c.rainbow ? '<g fill="none" stroke-width="2.2" opacity=".85"><path d="M8 30a28 26 0 0 1 56 0" stroke="#ff4b4b"/><path d="M11 30a25 23 0 0 1 50 0" stroke="#ffb02e"/><path d="M14 30a22 20 0 0 1 44 0" stroke="#ffe74a"/><path d="M17 30a19 17 0 0 1 38 0" stroke="#4fd46a"/><path d="M20 30a16 14 0 0 1 32 0" stroke="#4aa8ff"/></g>' : ''}<path d="M0 22 Q36 14 72 22 V48 H0Z" fill="${c.rim}"/><path d="M22 20 C10 42 62 42 50 20 L44 20 C52 36 20 36 28 20Z" fill="${c.water}"/><ellipse cx="36" cy="27" rx="9" ry="6" fill="${c.butte}"/><ellipse cx="36" cy="25" rx="7" ry="3.6" fill="${c.top}"/><path d="M36 25V14" stroke="#ff6a2a" stroke-width="1.6"/><circle cx="36" cy="25" r="1.6" fill="#ffd23f"/></svg>`;
+}
+$('styles').innerHTML = '<span>1. Style</span>'
+  + `<button type="button" class="sty" data-s="real">${styleLogo({ sky: '#f3cf9e', rim: '#b9592f', water: '#2f9a94', butte: '#a8482a', top: '#d8a36a' })}<b>Real</b></button>`
+  + `<button type="button" class="sty" data-s="fantasy">${styleLogo({ sky: '#bfe8ff', rim: '#3f9a3a', water: '#27b6e0', butte: '#3a7f35', top: '#7fd65a', rainbow: true })}<b>Fantasy</b></button>`;
+$('courses').innerHTML = '<span>2. Course</span>' + Object.entries(COURSES).map(([k, c]) => `<button type="button" data-k="${k}">${c.name}</button>`).join('');
+$('styles').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const st = b.dataset.s; pickCourse(COURSES[courseKey][st] ? null : 'horseshoe', st); });
+$('courses').addEventListener('click', e => { const b = e.target.closest('button'); if (b && !b.disabled) pickCourse(b.dataset.k); });
+pickCourse();
 function start(data) {
   const go = () => {
     if (data && data.started) {
