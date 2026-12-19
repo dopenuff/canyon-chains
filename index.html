@@ -146,7 +146,7 @@ body.intro #fit,body.intro #fs,body.intro #nose{display:none}
 <div class="ov" id="intro">
   <div class="sheet">
     <h1>Canyon Chains</h1>
-    <p>Choose a style, then a course.</p>
+    <p>Choose a style, then a course. <small style="opacity:.5">v6</small></p>
     <ul class="steps">
       <li><svg viewBox="0 0 54 54"><circle cx="27" cy="34" r="9" fill="#e8613c"/><path d="M27 12v10" stroke="#2a1608" stroke-width="3" stroke-linecap="round"/></svg><span><b>Power.</b> Hold low on the screen and pull DOWN. Stay out of the red RISK zone.</span></li>
       <li><svg viewBox="0 0 54 54"><path d="M27 44V12" stroke="#2a1608" stroke-width="3" stroke-linecap="round"/><path d="M19 20l8-8 8 8" fill="none" stroke="#2a1608" stroke-width="3" stroke-linecap="round"/></svg><span><b>Throw.</b> Swing UP and let go. A straight swing flies straight; a longer swing throws higher.</span></li>
@@ -412,9 +412,9 @@ function hsHeight(x, z, cave) {
   return h;
 }
 const HS_BASE = {
-  par: 3, wl: 0, obH: 500, cap: 6, island: [HS_C[0] - 4, HS_C[1] + 2, 33, 21], pitch0: -.15,
-  tee: [0, 106], basket: [HS_C[0] - 4, HS_C[1] + 2], bounds: [-290, 290, -420, 160], center: [0, -100],
-  line: [[0, 106], [HS_C[0] - 4, HS_C[1] + 2]],
+  par: 3, wl: 0, obH: 500, cap: 6, island: [HS_C[0] - 4, HS_C[1] + 2, 33, 21], pitch0: -.38, edge: true,
+  tee: [0, 104.6], basket: [HS_C[0] - 4, HS_C[1] + 2], bounds: [-290, 290, -420, 160], center: [0, -100],
+  line: [[0, 104.6], [HS_C[0] - 4, HS_C[1] + 2]],
   hf: hsHeight, falls: [], beams: []
 };
 /* Waterfall Steps: a par 3 straightaway up three island tiers. Water and waterfall edges all around;
@@ -444,7 +444,7 @@ const WS_BASE = {
   line: [[0, 0], [0, -190]], clear: [-34, 34, -210, 12], beams: []
 };
 const HS_CAVE_X = {
-  tee: [0, 89], pitch0: -.1, line: [[0, 89], [HS_C[0] - 4, HS_C[1] + 2]], hf: (x, z) => hsHeight(x, z, true),
+  tee: [0, 87.6], pitch0: -.3, line: [[0, 87.6], [HS_C[0] - 4, HS_C[1] + 2]], hf: (x, z) => hsHeight(x, z, true),
   roof: [{ c: [0, 101, 99], h: [12, 11, 12] }],
   pools: [[0, 98, 18, 24, 79.9]],
   falls: [{ x: -5.5, z: 86.5, w: 5, dir: [0, -1] }, { x: 5.5, z: 86.5, w: 5, dir: [0, -1] }]
@@ -1151,7 +1151,7 @@ function loadHole(i) {
   }
   const ty = hAt(H.tee[0], H.tee[1]);
   const tee = new THREE.Mesh(new THREE.BoxGeometry(1.6, .16, 3.6), new THREE.MeshStandardMaterial({ color: C('#8f8a80'), roughness: .85 }));
-  tee.position.set(H.tee[0], ty + .02, H.tee[1] + 1); tee.receiveShadow = true; world.add(tee);
+  tee.position.set(H.tee[0], ty + .02, H.tee[1] + 1); tee.receiveShadow = true; if (!H.edge) world.add(tee);
   renderer.compile(scene, camera);
 }
 
@@ -1852,7 +1852,7 @@ function updateCamera() {
     if (Math.abs(camera.fov - baseFov) > .05) { camera.fov += (baseFov - camera.fov) * .1; camera.updateProjectionMatrix(); }
     const f = fwd(S.heading); camDir.copy(f);
     const base = new THREE.Vector3(S.lie.x, S.lie.y, S.lie.z);
-    want = base.clone().addScaledVector(f, -1.7).addScaledVector(new THREE.Vector3(-f.z, 0, f.x), .35); want.y = S.lie.y + 1.75;
+    want = base.clone().addScaledVector(f, H.edge ? -.25 : -1.7).addScaledVector(new THREE.Vector3(-f.z, 0, f.x), H.edge ? .1 : .35); want.y = S.lie.y + 1.75;
     // look along your aim at eye level; follow the slope a little, but never tilt up at cliffs behind the basket
     const D = clamp(distToBasket(), 12, 60), t = base.clone().addScaledVector(f, D);
     look = new THREE.Vector3(t.x, S.lie.y + 1.5 + clamp(hAt(t.x, t.z) - S.lie.y, -12, 4) * .5 + Math.tan(S.pitch) * D, t.z);
@@ -1894,9 +1894,9 @@ function frame(now) {
   } else acc = 0;
   if (mode === 'aim' || mode === 'intro') {
     const f = fwd(S.heading), r = new THREE.Vector3(-f.z, 0, f.x);
-    discMesh.position.set(S.lie.x, S.lie.y + 1.15, S.lie.z).addScaledVector(f, .9).addScaledVector(r, .45);
+    discMesh.position.set(S.lie.x, S.lie.y + (H.edge ? .75 : 1.15), S.lie.z).addScaledVector(f, H.edge ? .55 : .9).addScaledVector(r, H.edge ? .55 : .45);
     discMesh.rotation.set(0, 0, 0);
-    aimDots.forEach((d, i) => { d.visible = mode === 'aim'; d.position.set(S.lie.x, 0, S.lie.z).addScaledVector(f, 2.5 + i * 2.4); d.position.y = hAt(d.position.x, d.position.z) + .07; });
+    aimDots.forEach((d, i) => { d.visible = mode === 'aim' && !H.edge; d.position.set(S.lie.x, 0, S.lie.z).addScaledVector(f, 2.5 + i * 2.4); d.position.y = hAt(d.position.x, d.position.z) + .07; });
     shadow.visible = false;
   } else {
     discMesh.position.lerpVectors(flight.prev, flight.p, mode === 'flight' ? clamp(acc / DT, 0, 1) : 1); // smooth between physics steps
