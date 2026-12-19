@@ -382,7 +382,7 @@ HOLES.splice(0, HOLES.length, {
 /* Horseshoe Island: Daniel's signature hole. Tee on the canyon rim, basket on top of the butte inside a river horseshoe.
    Only two places to stand: the tee and the island. A miss anywhere else is a re-tee. Same shape, par and distance in both skins. */
 const HS_C = [0, -129];
-function hsHeight(x, z) {
+function hsHeight(x, z, cave) {
   const dx = x - HS_C[0], dz = z - HS_C[1], n = fbm3(x * .03, 2, z * .03, 4), broad = fbm3(x * .008, 5, z * .008, 3);
   const a = Math.atan2(dx, -dz), r0 = Math.hypot(dx, dz), rr = r0 + n * 3.5 + broad * 5, rw = r0 + n * 1.5 + broad * 4 * sst(20, 60, Math.hypot(x, z));
   let h;
@@ -397,7 +397,15 @@ function hsHeight(x, z) {
   const nk = 1 - sst(.28, .5, Math.abs(a));
   if (nk > 0 && rr > 40 && rr < 125) h = lerp(h, Math.max(h, terr(lerp(30, 68, sst(60, 125, rr)), 6, .24) + n * 1.5), nk);
   // flat tee pad on the rim, a few steps back from the edge
-  h = lerp(h, 70.4, 1 - sst(3, 7, Math.hypot(x, z + 1.5)));
+  if (!cave) h = lerp(h, 70.4, 1 - sst(3, 7, Math.hypot(x, z + 1.5)));
+  else { // a cave cut into the cliff face: floor with a stream, the tee rock in the middle
+    const inC = (1 - sst(8, 10.5, Math.abs(x) + n * 1.2)) * (1 - sst(12, 15, z + n));
+    if (inC > 0 && z > -16) {
+      const rock = 1 - sst(2.6, 4, Math.hypot(x, z + 3) + n * .6);
+      const floor = lerp(39.3 + n * .2, 41.5, rock);
+      h = lerp(h, Math.min(h, floor), inC);
+    }
+  }
   return h;
 }
 const HS_BASE = {
@@ -432,6 +440,12 @@ const WS_BASE = {
   par: 3, wl: 0, obH: 500, tee: [0, 0], basket: [0, -190], bounds: [-120, 120, -280, 60], center: [0, -110],
   line: [[0, 0], [0, -190]], clear: [-34, 34, -210, 12], beams: []
 };
+const HS_CAVE_X = {
+  tee: [0, -3], line: [[0, -3], [HS_C[0] - 4, HS_C[1] + 2]], hf: (x, z) => hsHeight(x, z, true),
+  roof: [{ c: [0, 59.5, 2], h: [12, 11, 14] }],
+  pools: [[0, 1, 18, 26, 39.9]],
+  falls: [{ x: 0, z: -14, w: 9, dir: [0, -1] }]
+};
 const HS_REAL = Object.assign({}, HS_BASE, {
   name: 'Horseshoe Island', par: 2,
   tip: 'From the canyon rim down onto the butte in the river bend. Land on the island or re-tee.',
@@ -463,8 +477,11 @@ const WS_FANT = Object.assign({}, WS_BASE, {
   pal: { moss: .4 }, tint: { rock: [1.1, .8, 1.25], ground: [1, 1, 1], water: '#8a3cff', glow: .35, sky: '#f3c4ff' },
   forest: { n: 0, palette: ['#ffffff'] }
 });
+const HS_REAL_CAVE = Object.assign({}, HS_REAL, HS_CAVE_X, { name: 'Horseshoe Island · cave tee', tip: 'Tee off from a rock inside a cave in the cliff, with the stream pouring past you into the river. Land on the island or re-tee.' });
+const HS_FANT_CAVE = Object.assign({}, HS_FANT, HS_CAVE_X, { name: 'Rainbow Island · cave tee', falls: HS_CAVE_X.falls.concat(HS_FANT.falls), tip: 'Tee off from a rock inside a cave in the cliff. Land on the island or re-tee.' });
 const COURSES = {
-  horseshoe: { name: 'Horseshoe Island · par 2', real: HS_REAL, fantasy: HS_FANT },
+  horseshoe: { name: 'Horseshoe Island · rim tee · par 2', real: HS_REAL, fantasy: HS_FANT },
+  horseshoeCave: { name: 'Horseshoe Island · cave tee · par 2', real: HS_REAL_CAVE, fantasy: HS_FANT_CAVE },
   steps: { name: 'Waterfall Steps · par 3', real: WS_REAL, fantasy: WS_FANT },
   cascade: { name: 'Cascade Falls · par 5', real: HOLES[0] }
 };
@@ -1113,6 +1130,7 @@ function loadHole(i) {
   const water = new THREE.Mesh(new THREE.PlaneGeometry(3400, 3400), waterMat);
   water.rotation.x = -Math.PI / 2; water.position.set(H.center[0], H.wl, H.center[1]); water.receiveShadow = true; world.add(water);
   for (const o of obs) world.add(rockBox(o));
+  for (const [px, pz, pw, pd, py] of H.pools || []) { const pm = new THREE.Mesh(new THREE.PlaneGeometry(pw, pd), waterMat); pm.rotation.x = -Math.PI / 2; pm.position.set(px, py, pz); pm.receiveShadow = true; world.add(pm); }
   for (const f of H.falls) world.add(buildFall(H, f));
   for (const b of H.beams) world.add(lightBeam(H, b));
   TREES = []; TGRID = new Map(); meter.last = null; meter.key = ''; shotFb = null; shot = null; $('shot').className = '';
