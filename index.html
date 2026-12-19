@@ -34,6 +34,7 @@ canvas{display:block}
 #shot h4{margin:0 0 3px;font-size:11px;letter-spacing:.06em;opacity:.8}
 #fs{position:absolute;right:calc(env(safe-area-inset-right) + 384px);top:calc(env(safe-area-inset-top) + 8px);min-height:40px;min-width:40px;font-size:18px;padding:0;pointer-events:auto;z-index:6}
 #fs[hidden]{display:none}
+#nose{position:absolute;right:calc(env(safe-area-inset-right) + 480px);top:calc(env(safe-area-inset-top) + 8px);min-height:40px;font-size:13px;padding:0 12px;pointer-events:auto;z-index:6}
 #fit{position:absolute;right:calc(env(safe-area-inset-right) + 432px);top:calc(env(safe-area-inset-top) + 8px);min-height:40px;min-width:40px;font-size:18px;padding:0;pointer-events:auto;z-index:6}
 #face{position:absolute;right:12px;top:calc(env(safe-area-inset-top) + 74px);pointer-events:auto}
 #bottom{position:absolute;left:0;right:0;bottom:var(--fit,0px);padding:0 12px calc(env(safe-area-inset-bottom) + 12px);display:flex;flex-direction:column;align-items:center;gap:10px;pointer-events:none}
@@ -71,7 +72,7 @@ td:last-child,th:last-child{text-align:right}
   #play{min-height:44px;margin-top:6px}
   .ov{align-items:flex-start;padding-top:8px;padding-bottom:8px}
 }
-body.intro #fit,body.intro #fs{display:none}
+body.intro #fit,body.intro #fs,body.intro #nose{display:none}
 @media (orientation:landscape){
   #hud{padding:calc(env(safe-area-inset-top) + 8px) calc(env(safe-area-inset-right) + 12px) 0 calc(env(safe-area-inset-left) + 12px)}
   #hole b{font-size:16px}#hole span{font-size:12px}
@@ -116,6 +117,7 @@ body.intro #fit,body.intro #fs{display:none}
 <button id="ctrl" type="button">Controls: Precision</button>
 <button id="fs" type="button" aria-label="Full screen">⛶</button>
 <button id="fit" type="button" aria-label="Move controls up">⇕</button>
+<button id="nose" type="button">Nose: flat</button>
 <canvas id="mini"></canvas>
 <div id="shot" aria-live="polite"></div>
 <div class="ov" id="rot" hidden><div class="sheet"><svg viewBox="0 0 72 72" aria-hidden="true"><rect x="24" y="8" width="24" height="42" rx="5" fill="none" stroke="#b8451f" stroke-width="4"/><path d="M14 58 h40 a6 6 0 0 0 6 -6" fill="none" stroke="#b8451f" stroke-width="4" stroke-linecap="round"/><path d="M54 46 l6 6 6 -6" fill="none" stroke="#b8451f" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg><h2>Turn your phone sideways</h2><p>This version is built for landscape, like a console screen.</p><button type="button" id="rotok" class="alt">Play upright anyway</button></div></div>
@@ -133,7 +135,7 @@ body.intro #fit,body.intro #fs{display:none}
       <li><svg viewBox="0 0 54 54"><circle cx="27" cy="34" r="9" fill="#e8613c"/><path d="M27 12v10" stroke="#2a1608" stroke-width="3" stroke-linecap="round"/></svg><span><b>Power.</b> Hold low on the screen and pull DOWN. Stay out of the red RISK zone.</span></li>
       <li><svg viewBox="0 0 54 54"><path d="M27 44V12" stroke="#2a1608" stroke-width="3" stroke-linecap="round"/><path d="M19 20l8-8 8 8" fill="none" stroke="#2a1608" stroke-width="3" stroke-linecap="round"/></svg><span><b>Throw.</b> Swing UP and let go. A straight swing flies straight; a longer swing throws higher.</span></li>
       <li><svg viewBox="0 0 54 54"><path d="M27 46C10 34 12 18 30 9" fill="none" stroke="#2a1608" stroke-width="3" stroke-linecap="round"/><path d="M23 8l8 1-3 7" fill="none" stroke="#2a1608" stroke-width="3" stroke-linecap="round"/></svg><span><b>Curve.</b> Bend the upswing to curve the disc. A smooth swing is a perfect release.</span></li>
-      <li><svg viewBox="0 0 54 54"><path d="M10 27h34" stroke="#2a1608" stroke-width="3" stroke-linecap="round"/><path d="M16 21l-6 6 6 6M38 21l6 6-6 6" fill="none" stroke="#2a1608" stroke-width="3" stroke-linecap="round"/></svg><span><b>Aim.</b> Drag in the upper part of the screen to turn.</span></li>
+      <li><svg viewBox="0 0 54 54"><path d="M10 27h34" stroke="#2a1608" stroke-width="3" stroke-linecap="round"/><path d="M16 21l-6 6 6 6M38 21l6 6-6 6" fill="none" stroke="#2a1608" stroke-width="3" stroke-linecap="round"/></svg><span><b>Aim.</b> Drag the upper screen to look left, right, up or down. The throw follows your view. Nose button: up or down.</span></li>
     </ul>
     <button id="play" type="button" disabled>Loading scenery…</button>
   </div>
@@ -1092,7 +1094,7 @@ const sfx = {
 };
 
 /* ---------- game state ---------- */
-const S = { hole: 0, strokes: 0, scores: [], lie: { x: 0, y: 0, z: 0 }, prevLie: { x: 0, y: 0, z: 0 }, heading: 0, discIdx: 0, started: false };
+const S = { hole: 0, strokes: 0, scores: [], lie: { x: 0, y: 0, z: 0 }, prevLie: { x: 0, y: 0, z: 0 }, heading: 0, pitch: 0, nose: 0, discIdx: 0, started: false };
 let mode = 'intro';
 const flight = { p: new THREE.Vector3(), v: new THREE.Vector3(), prev: new THREE.Vector3(), bank: 0, bank0: 0, n: new THREE.Vector3(0, 1, 0), disc: DISCS[0], hits: 0, ground: false, t: 0, spin: 0, landed: null, maxY: 0 };
 function headingTo(x, z) { return Math.atan2(basketPos.x - x, -(basketPos.z - z)); }
@@ -1105,7 +1107,7 @@ function setDisc(i) {
 }
 $('discs').innerHTML = DISCS.map((d, i) => `<button type="button" data-i="${i}"><i style="background:${d.color}"></i>${d.name}<small style="display:block;font-size:9px;opacity:.75;letter-spacing:.5px">${d.fn.join(' | ')}</small></button>`).join('');
 $('discs').addEventListener('click', e => { const b = e.target.closest('button'); if (b && mode === 'aim') setDisc(+b.dataset.i); });
-$('face').addEventListener('click', () => { if (mode === 'aim') S.heading = headingTo(S.lie.x, S.lie.z); });
+$('face').addEventListener('click', () => { if (mode === 'aim') { S.heading = headingTo(S.lie.x, S.lie.z); S.pitch = 0; } });
 function total() { let t = 0; S.scores.forEach((s, i) => { t += s - HOLES[i].par; }); return t; }
 function rel(t) { return t === 0 ? 'E' : t > 0 ? '+' + t : '' + t; }
 const ft = m => Math.round(m * FT);
@@ -1234,10 +1236,11 @@ function swingShake(st) {
   let j = 0, n = 0; for (let i = 2; i < an.length; i++) { const d1 = an[i - 1] - an[i - 2], d2 = an[i] - an[i - 1]; j += Math.abs(Math.atan2(Math.sin(d2 - d1), Math.cos(d2 - d1))); n++; }
   return clamp((j / n - .08) / .35, 0, 1);
 }
-function discStart(F, f, sp, laDeg, bank) {
+function discStart(F, f, sp, laDeg, bank, noseDeg) {
   const la = laDeg * Math.PI / 180;
   F.v.set(f.x * Math.cos(la) * sp, Math.sin(la) * sp, f.z * Math.cos(la) * sp);
-  F.n.set(-f.x * Math.sin(la), Math.cos(la), -f.z * Math.sin(la));
+  const at = la + (noseDeg || 0) * Math.PI / 180; // disc attitude = launch angle + nose angle (nose up = more lift and drag)
+  F.n.set(-f.x * Math.sin(at), Math.cos(at), -f.z * Math.sin(at));
   _ax.copy(F.v).normalize(); F.n.applyAxisAngle(_ax, bank).normalize(); // release tilt: positive = right side down (anhyzer, curves right)
   F.bank = F.bank0 = 0; F.spin = 5.2 * sp * (1 - .4 * (F.wob || 0));
 }
@@ -1249,11 +1252,11 @@ function launch(power, aimOff, bank, noComp, hMul, shake) {
   const curveAmp = over * Math.abs(bank) * (.6 + .4 * Math.random());
   const intendedAim = aimOff; aimOff += aimErr * (1 + Math.abs(bank)); bank = clamp(bank + bankErr + Math.sign(bank) * curveAmp, -1, 1);
   const h = S.heading + aimOff + (noComp ? 0 : -bank * 0.5);
-  const sp = discSpeed(d, power), f = fwd(h), laDeg = launchAngle(power, hMul); // swing length sets launch angle, power adds a little
+  const sp = discSpeed(d, power), f = fwd(h), laDeg = clamp(launchAngle(power, hMul) + S.pitch * 57.3, -15, 75); // aim up or down by looking up or down // swing length sets launch angle, power adds a little
   shot = { over, wob, aimErr, bankErr, intendedAim, pow: power, tgt: meter.target, reach: meter.reach, hMul: laDeg, hLbl: heightLabel(laDeg, d.la + 3 * power), aim: aimOff, bank, d0: distToBasket(), lie: { x: S.lie.x, z: S.lie.z }, passD: 1e9, passY: 0 };
   flight.p.set(S.lie.x, S.lie.y + 1.15, S.lie.z).addScaledVector(f, .4);
   flight.over = over; flight.wob = wob;
-  discStart(flight, f, sp, laDeg, bankAngle(bank));
+  discStart(flight, f, sp, laDeg, bankAngle(bank), S.nose);
   flight.prev.copy(flight.p); _discN.set(0, 1, 0);
   Object.assign(flight, { over, wob, disc: d, hits: 0, ground: false, inLeaves: false, t: 0, landed: null, maxY: flight.p.y });
   S.strokes++; mode = 'flight'; resetTrail(); trailPush(flight.p);
@@ -1373,7 +1376,7 @@ pad.addEventListener('pointerdown', e => {
   audio();
   pad.setPointerCapture(e.pointerId);
   if (inZone((e.clientY + scrollY))) { touch = { id: e.pointerId, pts: [{ x: e.clientX, y: (e.clientY + scrollY), t: e.timeStamp }], x0: e.clientX, y0: (e.clientY + scrollY), phase: 'angle', bank: 0, power: 0, low: (e.clientY + scrollY), lowX: e.clientX }; meter.live = 0; }
-  else look = { id: e.pointerId, x: e.clientX };
+  else look = { id: e.pointerId, x: e.clientX, y: e.clientY };
 });
 pad.addEventListener('pointermove', e => {
   if (touch && e.pointerId === touch.id) {
@@ -1382,7 +1385,7 @@ pad.addEventListener('pointermove', e => {
     if (ctrlMode === 'classic') meter.live = meter.live * .5 + powerFrom(touch.pts) * .5;
     else precisionMove(e.clientX, (e.clientY + scrollY));
   } else if (look && e.pointerId === look.id) {
-    S.heading += (e.clientX - look.x) * .005; look.x = e.clientX;
+    S.heading += (e.clientX - look.x) * .005; S.pitch = clamp(S.pitch - (e.clientY - look.y) * .004, -.45, .6); look.x = e.clientX; look.y = e.clientY;
   }
 });
 function endTouch(e) {
@@ -1444,6 +1447,7 @@ function liveShot(T, sh) {
   if (p > COMFORT) h += row('RELEASE', `overpowered · ${Math.round(overpower(p) * 100)}% risk`, 'bad');
   else if (sh) { const sk = swingShake(T.pts.slice(T.lowI || 0)); h += row('RELEASE', sk < .2 ? 'smooth' : sk < .5 ? 'a bit shaky' : 'shaky', sk < .2 ? 'ok' : sk < .5 ? 'mid' : 'bad'); }
   else h += row('RELEASE', 'in control', 'ok');
+  { const pd = Math.round(S.pitch * 57.3); h += row('AIM', `${pd === 0 ? 'level' : Math.abs(pd) + '° ' + (pd > 0 ? 'up' : 'down')} · nose ${NOSES[noseI][1]}`, 'ok'); }
   if (sh) { const deg = Math.round(sh.aim * 57.3); h += row('HEIGHT', sh.hLbl, sh.hLbl === 'Normal' ? 'ok' : 'mid') + row('LINE', deg === 0 ? 'straight' : `${Math.abs(deg)}° ${deg > 0 ? 'right' : 'left'}`, Math.abs(deg) <= 3 ? 'ok' : Math.abs(deg) <= 8 ? 'mid' : 'bad') + row('CURVE', Math.abs(sh.bank) < .06 ? 'none' : `${sh.bank > 0 ? 'right' : 'left'} ${Math.round(Math.abs(sh.bank) * 100)}%`); }
   if (shotFb) h += '<h4 style="margin-top:6px">LAST THROW</h4>' + shotFb.html;
   $('shot').innerHTML = h; $('shot').classList.add('on');
@@ -1661,7 +1665,7 @@ function updateCamera() {
     want = base.clone().addScaledVector(f, -1.7).addScaledVector(new THREE.Vector3(-f.z, 0, f.x), .35); want.y = S.lie.y + 1.75;
     // look along your aim at eye level; follow the slope a little, but never tilt up at cliffs behind the basket
     const D = clamp(distToBasket(), 12, 60), t = base.clone().addScaledVector(f, D);
-    look = new THREE.Vector3(t.x, S.lie.y + 1.5 + clamp(hAt(t.x, t.z) - S.lie.y, -12, 4) * .5, t.z);
+    look = new THREE.Vector3(t.x, S.lie.y + 1.5 + clamp(hAt(t.x, t.z) - S.lie.y, -12, 4) * .5 + Math.tan(S.pitch) * D, t.z);
     want = safeCam(want, base.clone().add(new THREE.Vector3(0, 1.6, 0)));
   }
   if (camSnap) { camPos.copy(want); camLook.copy(look); camSnap = false; }
@@ -1781,6 +1785,9 @@ function applyFit() { document.documentElement.style.setProperty('--fit', fitPx(
 applyFit(); window.visualViewport?.addEventListener('resize', applyFit);
 $('fit').addEventListener('click', e => { e.stopPropagation(); fitStep = (fitStep + 1) % FITS.length; try { localStorage.setItem('dgFit2', fitStep); } catch (err) {} applyFit(); const m = $('hint'); if (m) m.textContent = fitStep ? `Controls lifted ${FITS[fitStep]}px. Tap ⇕ again to lift more or reset.` : 'Controls back at the bottom.'; });
 $('fit').addEventListener('pointerdown', e => e.stopPropagation());
+const NOSES = [[0, 'flat'], [4, 'up'], [8, 'way up'], [-4, 'down'], [-8, 'way down']]; let noseI = 0;
+$('nose').addEventListener('click', e => { e.stopPropagation(); noseI = (noseI + 1) % NOSES.length; S.nose = NOSES[noseI][0]; $('nose').textContent = 'Nose: ' + NOSES[noseI][1]; $('hint').textContent = S.nose > 0 ? 'Nose up: climbs, stalls and drops sooner.' : S.nose < 0 ? 'Nose down: flies low and fast, then dives.' : 'Nose flat: normal flight.'; });
+$('nose').addEventListener('pointerdown', e => e.stopPropagation());
 function canFull() { const d = document.documentElement; return !!(d.requestFullscreen || d.webkitRequestFullscreen); }
 function goFull() {
   const d = document.documentElement;
