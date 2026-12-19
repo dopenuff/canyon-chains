@@ -106,6 +106,31 @@ const wood = M('#c38c62', { map:woodTex, roughness: .55 }), woodD = M('#98613d',
     box(2.5,.22,1.8,mx,.15,mz,manM);for(const d of [-.43,.43]){box(.55,1.45,.65,mx+d,.9,mz,manM);box(.48,1.2,.55,mx+d*2,2.2,mz,manM,false,.2);}
     box(1.45,1.35,.8,mx,2.05,mz,manM); const hd = new THREE.Mesh(new THREE.SphereGeometry(.55, 8, 6), manM); hd.position.set(mx, 3.05, mz); g.add(hd);
   }
+  // Visual-only architectural and toy details.
+  const dark=M('#30271d'), brass=M('#b89959',{metalness:.65,roughness:.35});
+  const beam=(a,b,w,m)=>{const A=new THREE.Vector3(...a),B=new THREE.Vector3(...b),v=B.clone().sub(A);const p=A.clone().add(B).multiplyScalar(.5);const mesh=box(w,v.length(),w,p.x,p.y,p.z,m);mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),v.normalize());return mesh;};
+  for(const a of [-2.3,-.75,.9]){
+    const tx=-4+Math.cos(a)*55,tz=-127+Math.sin(a)*55;
+    for(const side of [-1,1]){
+      beam([tx-4,3,tz+side*4],[tx+4,34,tz+side*4],.65,woodD);
+      beam([tx+4,3,tz+side*4],[tx-4,34,tz+side*4],.65,woodD);
+      beam([tx+side*4,3,tz-4],[tx+side*4,34,tz+4],.65,woodD);
+    }
+    for(const dx of [-3,3])for(const dz of [-3,3])box(.6,7,.6,tx+dx,44,tz+dz,dark);
+    box(9,1,9,tx,48,tz,dark);
+  }
+  for(const cx of [-110,190])for(let i=0;i<12;i++){
+    const fold=cyl(3.3,3.8,218,cx-28+i*5.1,215,-418+Math.sin(i*1.8)*2,curM,10);fold.castShadow=false;
+  }
+  for(const x of [-38,118])box(4,150,5,x,230,-421,frameM);
+  const tentGeo=new THREE.BufferGeometry();
+  tentGeo.setAttribute('position',new THREE.Float32BufferAttribute([0,0,0,18,22,0,0,0,30,0,0,30,18,22,0,18,22,30,18,22,0,36,0,0,18,22,30,18,22,30,36,0,0,36,0,30],3));tentGeo.computeVertexNormals();
+  const tent=new THREE.Mesh(tentGeo,M('#686d4b',{side:THREE.DoubleSide,roughness:1}));tent.position.set(72,.2,-232);tent.castShadow=tent.receiveShadow=true;g.add(tent);
+  const heliM=M('#bd3526',{roughness:.36}),glass=M('#263c4a',{metalness:.3,roughness:.2});
+  const heli=new THREE.Mesh(new THREE.SphereGeometry(1,24,16),heliM);heli.scale.set(20,10,9);heli.position.set(-155,300,-270);g.add(heli);
+  const cockpit=new THREE.Mesh(new THREE.SphereGeometry(1,20,12),glass);cockpit.scale.set(8,7,8);cockpit.position.set(-140,302,-270);g.add(cockpit);
+  beam([-170,300,-270],[-202,307,-270],4,heliM);box(2,12,8,-202,309,-270,heliM);
+  cyl(1,1,6,-155,312,-270,brass);box(68,.65,3,-155,316,-270,dark,false,.3);box(3,.65,68,-155,316,-270,dark,false,.3);
   // window light pool on the floor
   const pool = new THREE.PointLight(C('#ffc98a'), 1.4, 700, 1.2); pool.position.set(40, 260, -330); g.add(pool);
   obs.push(...solids);
