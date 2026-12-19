@@ -110,3 +110,14 @@ body.intro #hud,body.intro #wind,body.intro #dist,body.intro #face,body.intro #c
  #intro .sheet button#play{grid-row:5;align-self:end;margin:0;min-height:44px}
  #intro .steps{align-self:center;max-height:100%;overflow-y:auto;min-height:0}
 }
+
+/* Mobile browser chrome must not obscure the primary action. */
+@media(orientation:landscape){
+ #intro{position:fixed;inset:0;bottom:auto;height:100vh;height:100dvh;max-height:100dvh;box-sizing:border-box}
+ #intro .sheet{height:100%;max-height:100%;padding-bottom:64px;grid-template-rows:auto auto minmax(0,1fr) minmax(0,1fr);align-content:stretch}
+ #intro .sheet button#play{position:absolute;bottom:max(8px,env(safe-area-inset-bottom));left:max(24px,env(safe-area-inset-left));width:clamp(180px,40vw,380px);height:44px;z-index:2}
+ #intro .steps{grid-row:1 / span 4!important}
+ #intro #courses{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+ #intro #courses span{grid-column:1/-1}
+ #intro #courses button{width:100%!important;white-space:normal;font-size:11px;padding:3px 6px;line-height:1.15}
+}
