@@ -55,7 +55,7 @@ function swingShape(st) {
   const hr = DISCS[S.discIdx].hRange || [-8, 65]; // driver: low line to sky lob; mid: near-flat; putter: always chest level
   const hMul = L < .18 ? lerp(hr[0], la0 - 1, clamp(L / .18, 0, 1)) : L < .42 ? lerp(la0 - 1, la0 + 2, (L - .18) / .24) : lerp(la0 + 2, hr[1], clamp((L - .42) / .33, 0, 1) ** 1.3);
   const hLbl = heightLabel(hMul, la0);
-  return { aim: clamp(ang, -.8, .8) * .55, bank: clamp(-dev / len * 6, -1, 1), rise: -cy, hMul, hLbl };
+  return { aim: clamp(ang, -.8, .8) * .18, bank: clamp(-dev / len * 6, -1, 1), rise: -cy, hMul, hLbl };
 }
 function precisionRelease(T, x, y, pts) {
   if (mode !== 'aim') return;
@@ -118,14 +118,29 @@ function powerFrom(pts) {
 const meter = { live: 0, shown: 0, last: null, hold: 0, key: '', target: 1, table: null };
 const SAFE_L = (() => { const d = document.createElement('div'); d.style.cssText = 'position:fixed;left:0;padding-left:env(safe-area-inset-left)'; document.body.appendChild(d); const v = parseFloat(getComputedStyle(d).paddingLeft) || 0; d.remove(); return v; })();
 const SIMF = { v: new THREE.Vector3(), n: new THREE.Vector3(), bank: 0, bank0: 0 }, SIMDIR = new THREE.Vector3(1, 0, 0);
-function simRange(d, power, dh) {
-  const F = SIMF; discStart(F, SIMDIR, discSpeed(d, power), d.la + 3 * power, 0); let x = .4, y = 1.15, hit = 0;
+function simRange(d, power, dh, sp) {
+  const F = SIMF; discStart(F, SIMDIR, sp ?? discSpeed(d, power), d.la + 3 * power, 0); let x = .4, y = 1.15, hit = 0;
   for (let i = 0; i < 3000; i++) {
     airStep(F, d, hit ? .25 : 1); x += F.v.x * DT; y += F.v.y * DT;
     if (y <= dh && F.v.y < 0) { if (F.v.y < -3 && !hit) { F.v.y *= -.2; F.v.x *= .6; hit = 1; y = dh; } else break; }
   }
   const vx = F.v.x * .7; return x + Math.sign(vx) * vx * vx / 24;
 }
+// calibrate launch speed per disc so flat carry = power x reach (putter also gets a putting scale)
+function calibrateSpeeds() {
+  const tab = {}, N = 20;
+  for (const [key, d, reach] of [...DISCS.map(d => [d.id, d, d.reach]), ['putt', DISCS[2], PUTT_REACH]]) {
+    const t = [];
+    for (let i = 0; i <= N; i++) {
+      const p = i / N, want = Math.max(.3, p * reach); let lo = .3, hi = 70;
+      for (let k = 0; k < 16; k++) { const m = (lo + hi) / 2; if (simRange(d, p, 0, m) < want) lo = m; else hi = m; }
+      t.push((lo + hi) / 2);
+    }
+    tab[key] = t;
+  }
+  SPEED_TAB = tab;
+}
+calibrateSpeeds();
 function simHeightAt(d, power, dist) {
   const F = SIMF; discStart(F, SIMDIR, discSpeed(d, power), d.la + 3 * power, 0); let x = .4, y = 1.15;
   for (let i = 0; i < 3000; i++) {

@@ -60,7 +60,7 @@ const flight = { p: new THREE.Vector3(), v: new THREE.Vector3(), prev: new THREE
 function headingTo(x, z) { return Math.atan2(basketPos.x - x, -(basketPos.z - z)); }
 function fwd(h) { return new THREE.Vector3(Math.sin(h), 0, -Math.cos(h)); }
 function distToBasket() { return Math.hypot(basketPos.x - S.lie.x, basketPos.z - S.lie.z); }
-function autoDisc() { const d = distToBasket(); setDisc(d < 16 ? 2 : d < 90 ? 1 : 0); }
+function autoDisc() { const d = distToBasket(); setDisc(d < PUTT_RANGE ? 2 : d < 75 ? 1 : 0); }
 function setDisc(i) {
   S.discIdx = i; discMat.color.copy(C(DISCS[i].color));
   [...$('discs').querySelectorAll('button')].forEach((b, k) => b.classList.toggle('on', k === i));
@@ -126,7 +126,7 @@ function buildMini() {
   }
   const off = document.createElement('canvas'); off.width = W; off.height = Hh; const o = off.getContext('2d'); o.putImageData(img, 0, 0);
   o.fillStyle = 'rgba(25,50,22,.75)';
-  for (const T of TREES) { const [u, v] = miniXY(T.x, T.z, W, Hh); o.beginPath(); o.arc(u, v, Math.max(1, T.rx * .3 / (b[1] - b[0]) * W), 0, 6.3); o.fill(); }
+  for (const T of TREES) { if (T.flower) continue; const [u, v] = miniXY(T.x, T.z, W, Hh); o.beginPath(); o.arc(u, v, Math.max(1, T.rx * .3 / (b[1] - b[0]) * W), 0, 6.3); o.fill(); }
   miniImg = off; miniPath = [];
 }
 function miniXY(x, z, W, Hh) { const b = H.bounds; return [(x - b[0]) / (b[1] - b[0]) * W, (z - b[2]) / (b[3] - b[2]) * Hh]; }

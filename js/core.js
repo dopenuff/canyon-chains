@@ -7,10 +7,13 @@ const G = 9.8, DT = 1 / 120, DISC_R = 0.15, FT = 3.281;
 
 /* ---------- discs ---------- */
 const DISCS = [
-  { id: 'driver', name: 'Driver', fn: [11, 5, -1, 2], turn: .12, max: 40, fade: .4, vt: 26, cl0: .1, cd0: .062, m: .176, cm0: -.0012, cma: .004, la: 5, hRange: [-8, 65], bendK: 1, color: '#e8613c' },
-  { id: 'mid', name: 'Mid', fn: [5, 5, -1, 1], turn: .1, max: 33, fade: .25, vt: 21, cl0: .15, cd0: .072, m: .172, cm0: -.0005, cma: .003, la: 4, hRange: [-4, 14], bendK: .8, color: '#2f8fd8' },
-  { id: 'putter', name: 'Putter', fn: [2, 3, 0, 1], turn: .03, max: 25, fade: .1, vt: 15, cl0: .19, cd0: .085, m: .168, cm0: 0, cma: .0006, la: 6, hRange: [4.5, 9], bendK: .3, color: '#ffd23f' }
+  { id: 'driver', name: 'Driver', reach: 400 / FT, fn: [11, 5, -1, 2], turn: .12, max: 40, fade: .4, vt: 26, cl0: .1, cd0: .062, m: .176, cm0: -.0012, cma: .004, la: 5, hRange: [-8, 65], bendK: 1, color: '#e8613c' },
+  { id: 'mid', name: 'Mid', reach: 300 / FT, fn: [5, 5, -1, 1], turn: .1, max: 33, fade: .25, vt: 21, cl0: .15, cd0: .072, m: .172, cm0: -.0005, cma: .003, la: 4, hRange: [-4, 14], bendK: .8, color: '#2f8fd8' },
+  { id: 'putter', name: 'Putter', reach: 200 / FT, fn: [2, 3, 0, 1], turn: .03, max: 25, fade: .1, vt: 15, cl0: .19, cd0: .085, m: .168, cm0: 0, cma: .0006, la: 6, hRange: [4.5, 9], bendK: .3, color: '#ffd23f' }
 ];
+// Design rule (design doc, approved Dec 20): a disc's reach is the flat carry of a perfect 100% throw, and
+// carry = power x reach. Inside PUTT_RANGE the putter switches to a gentler putting scale (full pull = PUTT_REACH).
+const PUTT_RANGE = 18, PUTT_REACH = 62 / FT;
 
 /* ---------- noise ---------- */
 const PERM = new Uint8Array(512);

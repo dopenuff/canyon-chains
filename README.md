@@ -33,3 +33,7 @@ Serve the folder with any static server, such as `npx http-server .`, and open `
 ## Graphics previews
 
 Every push to a `chatgpt/...` branch rebuilds the site on its own (`.github/workflows/pages.yml`). The live game (main) stays at the site root, and each art branch is published at `/preview/<branch name>/`, for example `chatgpt/menu-art` at https://dopenuff.github.io/canyon-chains/preview/menu-art/ . The list of all previews is at https://dopenuff.github.io/canyon-chains/preview/ . A branch made before this file existed is picked up within 20 minutes, or right away once it is updated from main.
+
+## Holes added Dec 20
+
+`environments/four-places.js` holds Forest Falls (par 5, replaces Cascade Falls), Frostpine Bowl (snow, par 4), Hoodoo Gap (desert, par 3), Sunflower Farm (par 4, shortcut over the field), plus resized Horseshoe Valley and Waterfall Steps. Claude set the layouts and lengths (the par rule in the design doc); the looks are open to art passes. A hole can add its own props with `props: fn(Hd)`; `forest.kind` forces one tree type.

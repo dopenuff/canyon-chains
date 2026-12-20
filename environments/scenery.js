@@ -85,7 +85,7 @@ function forest(Hd) {
     if (Hd.clear && x > Hd.clear[0] && x < Hd.clear[1] && z > Hd.clear[2] && z < Hd.clear[3]) continue;
     if (Hd.cave && x > Hd.cave[0] - 4 && x < Hd.cave[1] + 4 && z < Hd.cave[3] + 4) continue;
     if (Math.hypot(x - Hd.tee[0], z - Hd.tee[1]) < 18 || Math.hypot(x - Hd.basket[0], z - Hd.basket[1]) < 14) continue;
-    const kind = fbm3(x * .02, 4, z * .02, 2) + (y > 20 ? .35 : 0) > .1 ? 'pine' : 'round';
+    const kind = F.kind || (fbm3(x * .02, 4, z * .02, 2) + (y > 20 ? .35 : 0) > .1 ? 'pine' : 'round');
     const sc = (kind === 'pine' ? 24 + Math.random() * 11 : 17 + Math.random() * 8) * (F.scale || 1);
     if (pd < 12 + sc * .3) continue;
     items.push({ x, y: y - .3, z, sc, kind });

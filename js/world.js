@@ -25,6 +25,7 @@ function loadHole(i) {
   TREES = []; TGRID = new Map(); meter.last = null; meter.key = ''; shotFb = null; shot = null; $('shot').className = '';
   world.add(forest(H));
   if (!H.noDress) world.add(dressing(H));
+  if (H.props) world.add(H.props(H));
   if (H.toyRoom) world.add(toyRoom(H));
   if (H.crystals) world.add(crystalField(H));
   if (H.rainbow) world.add(buildRainbow(H));

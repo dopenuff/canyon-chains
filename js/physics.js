@@ -28,7 +28,7 @@ function airStep(F, d, damp) {
   const L = qa * aeroCL(a, d) * damp, D = qa * Math.min(1.2, d.cd0 + AERO.cda * (a - AERO.a0) ** 2) * (1 + (F.wob || 0) * .9);
   v.x += (L * lx - D * vx) * DT; v.y += (L * ly - D * vy - G) * DT; v.z += (L * lz - D * vz) * DT;
   // gyroscopic roll from the pitching moment (overpowering an understable disc makes it turn over)
-  const cm = d.cm0 - .004 * (F.over || 0) + (d.cma ?? AERO.cma) * a, roll = q * AERO.S * AERO.dia * cm / (Math.max(20, F.spin || 150) * AERO.dI * m / AERO.m) * damp;
+  const cm = d.cm0 + (d.cma ?? AERO.cma) * a, roll = q * AERO.S * AERO.dia * cm / (Math.max(20, F.spin || 150) * AERO.dI * m / AERO.m) * damp;
   if (roll) {
     const y0 = n.y; _ax.set(vx, vy, vz); n.applyAxisAngle(_ax, roll * DT).normalize();
     // a real disc that fades hard hyzers out and drops; it doesn't keep rolling over into a sideways glide
@@ -36,10 +36,17 @@ function airStep(F, d, damp) {
   }
 }
 const _ax = new THREE.Vector3();
-function discSpeed(d, p) { return d.max * (.25 + .75 * p); } // keeps distance roughly proportional to power
+// Launch speed is calibrated at load so that flat carry = power x reach for every disc (see SPEED_TAB below).
+let SPEED_TAB = null;
+function puttScale(d) { return d.id === 'putter' && typeof basketPos !== 'undefined' && S.started && distToBasket() < PUTT_RANGE; }
+function speedFor(tab, p) { p = clamp(p, 0, 1); const i = Math.min(tab.length - 2, Math.floor(p * (tab.length - 1))), t = p * (tab.length - 1) - i; return lerp(tab[i], tab[i + 1], t); }
+function discSpeed(d, p) {
+  if (!SPEED_TAB) return d.max * (.25 + .75 * p);
+  return speedFor(SPEED_TAB[puttScale(d) ? 'putt' : d.id], p);
+}
 function bankAngle(b) { return .9 * b * (DISCS[S.discIdx].bendK ?? 1); } // swing bend -1..1 to release tilt, up to about 50 degrees
 function launchAngle(power, la) { return (la == null ? DISCS[S.discIdx].la : la) + 3 * power; } // degrees
-const COMFORT = .85; // power above this is the red zone: more distance, less control
+const COMFORT = .9; // power above this is the red zone: more distance, less control
 function overpower(p) { return clamp((p - COMFORT) / (1 - COMFORT), 0, 1); }
 function gauss() { return (Math.random() + Math.random() + Math.random() - 1.5) / .87; }
 // smoothness of the upswing: 0 = clean, 1 = very shaky (direction changes that wiggle back and forth)
@@ -59,9 +66,9 @@ function discStart(F, f, sp, laDeg, bank, noseDeg) {
   F.bank = F.bank0 = 0; F.spin = 5.2 * sp * (1 - .4 * (F.wob || 0));
 }
 function launch(power, aimOff, bank, noComp, hMul, shake) {
-  const d = DISCS[S.discIdx], over = overpower(power), wob = clamp((shake || 0) * .8 + over * .5, 0, 1);
+  const d = DISCS[S.discIdx], over = puttScale(d) ? 0 : overpower(power), wob = clamp((shake || 0) * .8, 0, 1); // only a shaky swing costs distance; the risk zone (90-100%) costs accuracy, never distance
   // execution errors: a clean, in-control throw flies as planned; overpowering or a shaky swing sprays it
-  const aimErr = gauss() * (.004 + over * .07 + wob * .03), bankErr = gauss() * (over * .25 + wob * .12) + (Math.random() < over * .5 ? over * .3 : 0);
+  const aimErr = gauss() * (.003 + over * .045 + wob * .025), bankErr = gauss() * (over * .25 + wob * .12) + (Math.random() < over * .5 ? over * .3 : 0);
   // power x curve: the harder you throw a curved shot, the more violently an overpowered disc over-curves
   const curveAmp = over * Math.abs(bank) * (.6 + .4 * Math.random());
   const intendedAim = aimOff; aimOff += aimErr * (1 + Math.abs(bank)); bank = clamp(bank + bankErr + Math.sign(bank) * curveAmp, -1, 1);
@@ -101,7 +108,17 @@ function physStep() {
   }
   const dy = p.y - basketPos.y, bd = Math.hypot(p.x - basketPos.x, p.z - basketPos.z);
   if (shot && bd < shot.passD) { shot.passD = bd; shot.passY = dy; }
-  if (bd < .48 && dy > .4 && dy < 1.55) return finish('chains');
+  if (bd < .48 && dy > .4 && dy < 1.55 && !F.spit) {
+    // chains catch any putt that hits the middle at a normal speed; only a clearly-too-hard throw or an edge clip spits out
+    const hs = Math.hypot(v.x, v.z), miss = hs > .5 ? Math.abs(v.x * (basketPos.z - p.z) - v.z * (basketPos.x - p.x)) / hs : 0; // how far the line passes from the pole
+    if (hs > 17 || (miss > .36 && hs > 5)) {
+      F.spit = true; sfx.chains();
+      const ox = (p.x - basketPos.x) / (bd || 1), oz = (p.z - basketPos.z) / (bd || 1), vn = v.x * ox + v.z * oz;
+      if (hs > 17) v.multiplyScalar(.18); else { v.x -= 1.6 * vn * ox; v.z -= 1.6 * vn * oz; v.multiplyScalar(.45); }
+      p.x = basketPos.x + ox * .5; p.z = basketPos.z + oz * .5;
+      say('Spit out', hs > 17 ? 'too hard' : 'clipped the edge', 1400);
+    } else return finish('chains');
+  }
   const g = hAt(p.x, p.z);
   if (g < H.wl && p.y < H.wl + .03) return finish('water');
   if (!F.ground && p.y <= g + .05) {

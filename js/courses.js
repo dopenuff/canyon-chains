@@ -7,10 +7,13 @@ const HS_FANT_CAVE = Object.assign({}, HS_FANT, HS_CAVE_X, { name: 'Rainbow Isla
 for (const h of [HS_REAL, HS_FANT, TOY, HS_REAL_CAVE, HS_FANT_CAVE]) h.par = 3; // 700-760 ft, steeply downhill: one big drive to the island, then putt
 for (const h of [WS_REAL, WS_FANT]) h.par = 4;                                // 623 ft + 3 x 50 ft climb = about 775 ft effective
 const COURSES = {
-  valley: { name: 'Horseshoe Valley · par 3 · new', real: HV_REAL },
+  forest: { name: 'Forest Falls · par 5', real: FOREST_FALLS },
+  snow: { name: 'Frostpine Bowl · par 4 · snow', real: FROSTPINE },
+  desert: { name: 'Hoodoo Gap · par 3 · desert', real: HOODOO_GAP },
+  farm: { name: 'Sunflower Farm · par 4 · shortcut', real: SUNFLOWER_FARM },
+  valley: { name: 'Horseshoe Valley · par 3', real: HV_SIZED },
   horseshoe: { name: 'Horseshoe Island · rim tee · par 3', real: HS_REAL, fantasy: TOY },
   horseshoeCave: { name: 'Horseshoe Island · cave tee · par 3', real: HS_REAL_CAVE, fantasy: HS_FANT_CAVE },
   rainbow: { name: 'Rainbow Island · par 3', fantasy: HS_FANT },
-  steps: { name: 'Waterfall Steps · par 4', real: WS_REAL, fantasy: WS_FANT },
-  cascade: { name: 'Cascade Falls · par 5', real: HOLES[0] }
+  steps: { name: 'Waterfall Steps · par 4', real: WS_REAL_S, fantasy: WS_FANT_S },
 };
