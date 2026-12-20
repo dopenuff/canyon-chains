@@ -37,3 +37,7 @@ Every push to a `chatgpt/...` branch rebuilds the site on its own (`.github/work
 ## Holes added Dec 20
 
 `environments/four-places.js` holds Forest Falls (par 5, replaces Cascade Falls), Frostpine Bowl (snow, par 4), Hoodoo Gap (desert, par 3), Sunflower Farm (par 4, shortcut over the field), plus resized Horseshoe Valley and Waterfall Steps. Claude set the layouts and lengths (the par rule in the design doc); the looks are open to art passes. A hole can add its own props with `props: fn(Hd)`; `forest.kind` forces one tree type.
+
+## Zones (Dec 20)
+
+`js/zones.js` paints and rules green, fairway, rough, themed traps and out of bounds on every hole (hole keys: `fw`, `greenR`, `obD`, `obLines`, `traps`, `trap`, `mowK`, `noOB`). The terrain uses `zoneMat`, a copy of `landMat` with the zone paint added after the land shader, so materials.js stays untouched. Scenery rocks and logs (shadow-casting instanced meshes from `dressing()`) get box colliders.

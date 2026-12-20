@@ -22,7 +22,8 @@ function buildTerrain(Hd) {
   for (let i = 0; i < pos.count; i++) { const x = pos.getX(i) + cx, z = pos.getZ(i) + cz, y = Hd.hf(x, z); hs[i] = y; pos.setY(i, y); }
   geo.translate(cx, 0, cz); geo.computeVertexNormals();
   TG = { x0, z0, sx: (x1 - x0) / nx, sz: (z1 - z0) / nz, nx, nz, h: hs };
-  const near = new THREE.Mesh(geo, landMat); near.castShadow = near.receiveShadow = true;
+  zoneAttr(geo, Hd);
+  const near = new THREE.Mesh(geo, Hd.toyRoom ? landMat : zoneMat); near.castShadow = near.receiveShadow = true;
   if (Hd.toyRoom) return [near];
   // far land, fading into haze
   const fg = new THREE.PlaneGeometry(3400, 3400, 170, 170); fg.rotateX(-Math.PI / 2);

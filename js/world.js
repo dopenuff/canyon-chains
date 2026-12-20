@@ -6,7 +6,7 @@ function loadHole(i) {
   scene.remove(world); world.traverse(o => { if (o.geometry) o.geometry.dispose(); });
   world = new THREE.Group(); scene.add(world);
   falls = []; mists = []; caveLight = null;
-  H = HOLES[i]; obs = H.roof || [];
+  H = HOLES[i]; obs = (H.roof || []).slice();
   setAtmosphere(H);
   const P = H.pal;
   TU.uWl.value = H.wl; TU.uMoss.value = P.moss;
@@ -24,7 +24,8 @@ function loadHole(i) {
   for (const b of H.beams) world.add(lightBeam(H, b));
   TREES = []; TGRID = new Map(); meter.last = null; meter.key = ''; shotFb = null; shot = null; $('shot').className = '';
   world.add(forest(H));
-  if (!H.noDress) world.add(dressing(H));
+  if (!H.noDress) { const dr = dressing(H); solidify(dr); world.add(dr); }
+  world.add(obStakes(H));
   if (H.props) world.add(H.props(H));
   if (H.toyRoom) world.add(toyRoom(H));
   if (H.crystals) world.add(crystalField(H));

@@ -16,7 +16,8 @@ function scaleHole(base, k, extra) {
   }, extra || {});
 }
 const FOREST_FALLS = scaleHole(HOLES[0], .8, {
-  name: 'Forest Falls', par: 5,
+  name: 'Forest Falls', par: 5, fw: 13, obD: 44,
+  traps: [[18, -338, 6, 3.5], [45, -362, 5, 3.5], [-12, -205, 7, 3.5]], trap: { name: 'sand trap', color: '#d9c48f' },
   tip: 'Par 5, about 1,220 ft. Down from the overlook past the pond, through deep pine forest and over the stream, into the waterfall basin.',
   beams: [[-28, -120, 40, 9], [-16, -208, 40, 8], [20, -300, 40, 8]],
   forest: { n: 1500, palette: ['#2f5424', '#3d652b', '#4d7531', '#244628'] }
@@ -34,7 +35,8 @@ const WS_FANT_S = scaleHole(WS_FANT, 1.25, { par: 4, tip: 'Par 4: the same tiers
 /* ---------- Frostpine Bowl: snow, par 4 dogleg left around a frozen pond ---------- */
 const SN_LINE = [[0, 0], [5, -135], [-65, -235]];
 const FROSTPINE = {
-  name: 'Frostpine Bowl', par: 4, wl: 0, obH: 90,
+  name: 'Frostpine Bowl', par: 4, wl: 0, obH: 90, mowK: .45, obD: 44,
+  traps: [[-52, -226, 6, 4], [-79, -243, 5, 3.5], [20, -127, 7, 4.5]], trap: { name: 'snow drift', color: '#f6f9ff' },
   tip: 'Par 4, about 830 ft. A snowy dogleg left under the mountains. Cutting the corner means flying the icy pond.',
   tee: [0, 0], basket: [-65, -235], line: SN_LINE,
   bounds: [-135, 95, -300, 40], center: [-30, -120],
@@ -61,7 +63,8 @@ const HOODOOS = [[-14, -30, 3.2, 14], [15, -40, 3, 17], [-7.5, -62, 3.6, 21], [8
   [17, -92, 2.8, 13], [-9, -122, 4.2, 22], [22, -121, 3.4, 18], [-30, -58, 5, 26], [34, -76, 5, 24]];
 const HD_LINE = [[0, 0], [5, -110]];
 const HOODOO_GAP = {
-  name: 'Hoodoo Gap', par: 3, wl: -40, obH: 80,
+  name: 'Hoodoo Gap', par: 3, wl: -40, obH: 80, mowK: .25, fw: 10, obD: 38,
+  traps: [[17, -104, 5, 3], [-7, -101, 4, 3]], trap: { name: 'loose sand', color: '#f0d39c' },
   tip: 'Par 3, about 360 ft. From a mesa top, through the gap between two red rock spires to a slickrock ledge. A perfect throw through the gap can ace it.',
   tee: [0, 0], basket: [5, -110], line: HD_LINE,
   bounds: [-70, 75, -150, 25], center: [3, -55],
@@ -87,7 +90,8 @@ const HOODOO_GAP = {
 const FM_LINE = [[0, 0], [-10, -150], [105, -175]];
 const FIELD = [14, 98, -150, -35]; // x0, x1, z0, z1
 const SUNFLOWER_FARM = {
-  name: 'Sunflower Farm', par: 4, wl: 0, obH: 60,
+  name: 'Sunflower Farm', par: 4, wl: 0, obH: 60, obD: 42, obLines: [[[0, 0], [105, -175]]],
+  traps: [[94, -187, 6, 4], [117, -165, 4.5, 3], [-24, -138, 6, 4]], trap: { name: 'mud', color: '#5e4129' },
   tip: 'Par 4, about 880 ft around the corner, past the red barn. Or go for it: about 670 ft straight over the sunflower field. Come up short and you are in the flowers.',
   tee: [0, 0], basket: [105, -175], line: FM_LINE,
   bounds: [-85, 150, -225, 30], center: [30, -100],

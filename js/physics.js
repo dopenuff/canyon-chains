@@ -73,13 +73,13 @@ function launch(power, aimOff, bank, noComp, hMul, shake) {
   const curveAmp = over * Math.abs(bank) * (.6 + .4 * Math.random());
   const intendedAim = aimOff; aimOff += aimErr * (1 + Math.abs(bank)); bank = clamp(bank + bankErr + Math.sign(bank) * curveAmp, -1, 1);
   const h = S.heading + aimOff + (noComp ? 0 : -bank * 0.5);
-  const sp = discSpeed(d, power), f = fwd(h), laDeg = clamp(launchAngle(power, hMul), -12, 75); // launch angle comes from the swing only, measured from the horizon; looking down a cliff no longer throws the disc into the ground // swing length sets launch angle, power adds a little
+  const sp = discSpeed(d, power) * (lieKind(S.lie.x, S.lie.z) === 'trap' ? .89 : 1), f = fwd(h), laDeg = clamp(launchAngle(power, hMul), -12, 75); // launch angle comes from the swing only, measured from the horizon; looking down a cliff no longer throws the disc into the ground // swing length sets launch angle, power adds a little
   shot = { over, wob, aimErr, bankErr, intendedAim, pow: power, tgt: meter.target, reach: meter.reach, hMul: laDeg, hLbl: heightLabel(laDeg, d.la + 3 * power), aim: aimOff, bank, d0: distToBasket(), lie: { x: S.lie.x, z: S.lie.z }, passD: 1e9, passY: 0 };
   flight.p.set(S.lie.x, S.lie.y + 1.15, S.lie.z).addScaledVector(f, .4);
   flight.over = over; flight.wob = wob;
   discStart(flight, f, sp, laDeg, bankAngle(bank), S.nose);
   flight.prev.copy(flight.p); _discN.set(0, 1, 0);
-  Object.assign(flight, { over, wob, disc: d, hits: 0, wallN: 0, spit: false, chk: null, dropThrough: false, ground: false, inLeaves: false, t: 0, landed: null, maxY: flight.p.y });
+  Object.assign(flight, { over, wob, disc: d, hits: 0, wallN: 0, spit: false, chk: null, dropThrough: false, ledge: null, ledgeK: 0, ground: false, inLeaves: false, t: 0, landed: null, maxY: flight.p.y });
   S.strokes++; mode = 'flight'; resetTrail(); trailPush(flight.p); S.thrown = true; $('hint').textContent = '';
   camLerp = .05; sfx.whoosh();
   const curveTxt = Math.abs(bank) < .12 ? 'straight' : `curve ${bank > 0 ? 'right' : 'left'} ${Math.round(Math.abs(bank) * 100)}%`;
@@ -94,8 +94,13 @@ function physStep() {
   } else {
     const n0 = tNormal(p.x, p.z);
     v.x += n0.x * G * 1.1 * DT; v.z += n0.z * G * 1.1 * DT;
-    const hs = Math.hypot(v.x, v.z), dec = 12 * DT * n0.y;
-    if (hs <= dec + .2 && n0.y > .88) { v.set(0, 0, 0); return finish('rest'); }
+    const Z = zoneAt(p.x, p.z);
+    if (Z.trap > .5) { v.set(0, 0, 0); return finish('rest'); } // traps swallow the disc: no roll
+    // a ledge high above the fairway: the disc keeps sliding off it toward the fairway instead of stopping up there
+    if ((F.ledgeK = (F.ledgeK || 0) + 1) % 6 === 1) { const t = nearestOnLine(p.x, p.z); F.ledge = hAt(p.x, p.z) - fairwayY(t) > 6 ? t : null; }
+    if (F.ledge) { const lx = F.ledge.x - p.x, lz = F.ledge.z - p.z, ll = Math.hypot(lx, lz) || 1; v.x += lx / ll * 5 * DT; v.z += lz / ll * 5 * DT; }
+    const hs = Math.hypot(v.x, v.z), dec = (F.ledge ? 2 : 12 * (1 + Z.rough * .7)) * DT * n0.y;
+    if (hs <= dec + .2 && n0.y > .88 && !F.ledge) { v.set(0, 0, 0); return finish('rest'); }
     if (hs > dec) { v.x -= v.x / hs * dec; v.z -= v.z / hs * dec; } v.y = 0;
   }
   p.addScaledVector(v, DT);
@@ -169,6 +174,7 @@ function finish(kind) {
       resultTimer = setTimeout(() => nextLie({ x: H.tee[0], z: H.tee[1] }), 2200); return;
     }
   }
+  if (kind === 'rest' && zoneAt(F.p.x, F.p.z).ob > .5) kind = F.landed = 'ob';
   if (kind === 'water' || kind === 'ob') {
     if (kind === 'water') sfx.splash();
     S.strokes++;
@@ -189,7 +195,8 @@ function finish(kind) {
   if (Math.hypot(F.p.x - basketPos.x, F.p.z - basketPos.z) < 1.3) {
     S.strokes++; sfx.chains(); say('Tap-in', stats, 1600); resultTimer = setTimeout(holeDone, 1600); return;
   }
-  say(`${ft(thrown)} ft`, stats + (Math.abs(drop) > 6 ? ` · ${drop > 0 ? 'dropped' : 'climbed'} ${Math.abs(drop)} ft` : ''), 2000);
+  const lk = lieKind(F.p.x, F.p.z);
+  say(`${ft(thrown)} ft · ${lieName(lk)}`, (lk === 'trap' ? 'next throw goes 20% shorter · ' : '') + stats + (Math.abs(drop) > 6 ? ` · ${drop > 0 ? 'dropped' : 'climbed'} ${Math.abs(drop)} ft` : ''), 2000);
   resultTimer = setTimeout(() => nextLie({ x: F.p.x, z: F.p.z }), 2000);
 }
 function nearestOnLine(x, z) {
@@ -217,6 +224,7 @@ function nextLie(l) {
   miniPath.push({ x: S.lie.x, z: S.lie.z }); S.prevLie = { ...S.lie }; setLie(l.x, l.z);
   S.heading = headingTo(S.lie.x, S.lie.z);
   mode = 'aim'; camLerp = .05; autoDisc(); updateHud(); snap();
+  if (lieKind(S.lie.x, S.lie.z) === 'trap') $('hint').textContent = lieName('trap') + ': throws go 20% shorter';
 }
 const NAMES = { '-3': 'Albatross', '-2': 'Eagle', '-1': 'Birdie', '0': 'Par', '1': 'Bogey', '2': 'Double bogey', '3': 'Triple bogey' };
 function holeDone(capped) {
