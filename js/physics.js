@@ -79,7 +79,7 @@ function launch(power, aimOff, bank, noComp, hMul, shake) {
   flight.over = over; flight.wob = wob;
   discStart(flight, f, sp, laDeg, bankAngle(bank), S.nose);
   flight.prev.copy(flight.p); _discN.set(0, 1, 0);
-  Object.assign(flight, { over, wob, disc: d, hits: 0, ground: false, inLeaves: false, t: 0, landed: null, maxY: flight.p.y });
+  Object.assign(flight, { over, wob, disc: d, hits: 0, wallN: 0, spit: false, chk: null, dropThrough: false, ground: false, inLeaves: false, t: 0, landed: null, maxY: flight.p.y });
   S.strokes++; mode = 'flight'; resetTrail(); trailPush(flight.p); S.thrown = true; $('hint').textContent = '';
   camLerp = .05; sfx.whoosh();
   const curveTxt = Math.abs(bank) < .12 ? 'straight' : `curve ${bank > 0 ? 'right' : 'left'} ${Math.round(Math.abs(bank) * 100)}%`;
@@ -141,15 +141,17 @@ function physStep() {
     const n1 = tNormal(p.x, p.z);
     if (n1.y < .7 && v.x * n1.x + v.z * n1.z < 0) {
       // sliding into a cliff face: bounce off it instead of climbing it
+      F.wallN = (F.wallN || 0) + 1;
       p.x = F.prev.x; p.z = F.prev.z;
       const hl = Math.hypot(n1.x, n1.z) || 1, nx = n1.x / hl, nz = n1.z / hl, vn = v.x * nx + v.z * nz;
       v.x -= 1.5 * vn * nx; v.z -= 1.5 * vn * nz; v.multiplyScalar(.5);
     }
     p.y = hAt(p.x, p.z) + .05;
   }
-  if (!F.ground && TREES.length) treeHit(p, v, F);
+  if (!F.ground && TREES.length && !F.dropThrough) treeHit(p, v, F);
   if (outOfBounds(p.x, p.z)) return finish('ob');
-  if (F.t > 40) return finish('rest');
+  if ((F.ground || F.hits) && Math.round(F.t / DT) % 90 === 0) { if (F.chk && F.p.distanceTo(F.chk) < .25) return finish('rest'); F.chk = F.p.clone(); } // stopped moving: rest now
+  if (F.hits > 30 || (F.wallN || 0) > 60 || F.t > (F.ground || F.hits ? 10 : 20)) return finish('rest'); // never let a stuck disc hang the game
 }
 let resultTimer = 0;
 function finish(kind) {
@@ -174,6 +176,12 @@ function finish(kind) {
     resultTimer = setTimeout(() => nextLie(S.lie), 2200); return;
   }
   const g = hAt(F.p.x, F.p.z);
+  // a disc that stops on a cliff face, a high ledge or inside a rock is moved back toward the fairway (no penalty)
+  const spot = playableSpot(F.p.x, F.p.z);
+  if (spot.moved) {
+    say('Unplayable lie', 'moved back to the fairway', 2000);
+    resultTimer = setTimeout(() => nextLie(spot), 2000); return;
+  }
   if (g > H.obH || collide(new THREE.Vector3(F.p.x, g + 1, F.p.z), .3)) {
     S.strokes++; say('Out of bounds', 'Stuck up on the rocks · +1 penalty', 2200);
     resultTimer = setTimeout(() => nextLie(S.lie), 2200); return;
@@ -183,6 +191,26 @@ function finish(kind) {
   }
   say(`${ft(thrown)} ft`, stats + (Math.abs(drop) > 6 ? ` · ${drop > 0 ? 'dropped' : 'climbed'} ${Math.abs(drop)} ft` : ''), 2000);
   resultTimer = setTimeout(() => nextLie({ x: F.p.x, z: F.p.z }), 2000);
+}
+function nearestOnLine(x, z) {
+  const L = H.line || [H.tee, H.basket]; let best = null, bd = 1e9;
+  for (let i = 0; i < L.length - 1; i++) {
+    const [ax, az] = L[i], [bx, bz] = L[i + 1], dx = bx - ax, dz = bz - az, len = Math.hypot(dx, dz) || 1, t = clamp(((x - ax) * dx + (z - az) * dz) / (len * len), 0, 1);
+    const px = ax + dx * t, pz = az + dz * t, d = Math.hypot(x - px, z - pz); if (d < bd) { bd = d; best = { x: px, z: pz, ux: dx / len, uz: dz / len }; }
+  }
+  return best;
+}
+// fairway height near a spot: the highest of the line points 15 m back, level and 15 m ahead (tiers and climbs count)
+function fairwayY(t) { return Math.max(...[-15, 0, 15].map(o => hAt(t.x + t.ux * o, t.z + t.uz * o))); }
+function lieOk(x, z, refY) {
+  const g = hAt(x, z);
+  return tNormal(x, z).y > .82 && g > H.wl + .3 && g - refY < 7 && !collide(new THREE.Vector3(x, g + 1, z), .4) && !collide(new THREE.Vector3(x, g + .3, z), .4);
+}
+function playableSpot(x, z) {
+  const t = nearestOnLine(x, z), refY = fairwayY(t);
+  if (H.island || lieOk(x, z, refY)) return { x, z, moved: false };
+  for (let s = .05; s <= 1.0001; s += .05) { const qx = lerp(x, t.x, s), qz = lerp(z, t.z, s); if (lieOk(qx, qz, refY)) return { x: qx, z: qz, moved: true }; }
+  return { x: S.lie.x, z: S.lie.z, moved: true }; // nowhere safe nearby: throw again from the last spot
 }
 function nextLie(l) {
   const cap = H.cap || 9; if (S.strokes >= cap) { S.strokes = cap; return holeDone(true); }

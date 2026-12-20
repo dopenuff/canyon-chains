@@ -86,6 +86,7 @@ function treeHit(p, v, F) {
       } else {
         const R = .33 * T.rx, dd = Math.hypot(dx, p.y - (T.y + .64 * T.sc), dz); if (dd >= R) continue; core = dd / R;
       }
+      if (v.length() < 2.5) { F.dropThrough = true; return; } // slowed to a crawl in the branches: it falls out to the ground
       if (!F.inLeaves) { F.inLeaves = true; sfx.leaves && sfx.leaves(); }
       const k = core < .55 ? .9 : .975;
       v.multiplyScalar(k); v.x += (Math.random() - .5) * .6; v.z += (Math.random() - .5) * .6;

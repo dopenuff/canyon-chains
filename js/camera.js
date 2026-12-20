@@ -38,6 +38,11 @@ function updateCamera() {
   if (camSnap) { camPos.copy(want); camLook.copy(look); camSnap = false; }
   camPos.lerp(want, camLerp); camLook.lerp(look, Math.min(1, camLerp * 2));
   camLerp = Math.min(.16, camLerp + .004);
+  // never inside the ground or a rock: keep the camera above the terrain and keep a clear view to what it looks at
+  for (let i = 0; i < 4; i++) { const c = collide(camPos, .7); if (!c) break; camPos.addScaledVector(c.n, c.depth); }
+  camPos.y = Math.max(camPos.y, hAt(camPos.x, camPos.z) + .9);
+  camLook.y = Math.max(camLook.y, hAt(camLook.x, camLook.z) + .3);
+  { let lift = 0; for (let k = 2; k <= 8; k++) { const t = k / 8, qx = lerp(camLook.x, camPos.x, t), qz = lerp(camLook.z, camPos.z, t), qy = lerp(camLook.y, camPos.y, t), need = hAt(qx, qz) + .6 - qy; if (need > 0) lift = Math.max(lift, need / t); } camPos.y += Math.min(lift, 30); }
   camera.position.copy(camPos); camera.lookAt(camLook);
 }
 
