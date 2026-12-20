@@ -14,6 +14,14 @@ html,body{margin:0;overflow-x:hidden;overflow-y:auto;background:#e9c29a;font:16p
 canvas{display:block}
 #gl{position:absolute;inset:0;width:100%;height:100%}
 #pad{position:absolute;inset:0;touch-action:pinch-zoom}
+#levelBtn{display:flex;align-items:center;gap:10px;background:rgba(0,0,0,.08)!important;color:inherit!important;border:2px solid #b8451f;border-radius:12px;min-height:44px;padding:4px 12px;margin:2px 0 8px;font-size:14px;text-align:left}
+#levelBtn span{font-size:12px;font-weight:800;opacity:.7;white-space:nowrap}#levelBtn b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#levelBtn i{font-style:normal;font-weight:800;color:#b8451f;white-space:nowrap}
+@media (orientation:landscape){#intro #levelBtn{grid-column:1;grid-row:4;margin:0}}
+#levels{z-index:8;align-items:flex-start}
+#levels .sheet{max-height:100%;overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;overscroll-behavior:contain;max-width:520px}
+#levels .lvTop{display:flex;align-items:center;gap:10px;margin-bottom:6px;position:sticky;top:-22px;background:#fff7ec;padding:4px 0;z-index:1}
+#levels .lvTop h2{flex:1;margin:0;font-size:22px}#levels #levelsDone{width:auto;min-height:40px;padding:0 18px;font-size:16px}
+#levels .pick span{display:none}#levels .pick button{width:100%!important;text-align:left;min-height:46px;font-size:15px}
 #wrap{position:relative;height:100vh;overflow:hidden}
 #rail{position:absolute;top:0;bottom:0;right:0;width:30px;z-index:7;touch-action:pan-y pinch-zoom;background:linear-gradient(90deg,transparent,rgba(42,22,8,.25));display:flex;align-items:center;justify-content:center;color:rgba(255,255,255,.7);font-size:14px;writing-mode:vertical-rl;letter-spacing:2px}
 #below{height:200px;background:#2a1608;color:#f1dcc2;display:flex;align-items:center;justify-content:center;font-size:14px;touch-action:pan-y pinch-zoom}
@@ -102,7 +110,7 @@ body.intro #fit,body.intro #fs,body.intro #nose{display:none}
 <div class="ov" id="intro">
   <div class="sheet">
     <h1>Canyon Chains</h1>
-    <p>Choose a style, then a course. <small style="opacity:.5">v7</small></p>
+    <p>Choose a style, then a course. <small style="opacity:.5">v13</small></p>
     <ul class="steps">
       <li><svg viewBox="0 0 54 54"><circle cx="27" cy="34" r="9" fill="#e8613c"/><path d="M27 12v10" stroke="#2a1608" stroke-width="3" stroke-linecap="round"/></svg><span><b>Power.</b> Hold low on the screen and pull DOWN. Stay out of the red RISK zone.</span></li>
       <li><svg viewBox="0 0 54 54"><path d="M27 44V12" stroke="#2a1608" stroke-width="3" stroke-linecap="round"/><path d="M19 20l8-8 8 8" fill="none" stroke="#2a1608" stroke-width="3" stroke-linecap="round"/></svg><span><b>Throw.</b> Swing UP and let go. A straight swing flies straight; a longer swing throws higher.</span></li>
@@ -110,8 +118,15 @@ body.intro #fit,body.intro #fs,body.intro #nose{display:none}
       <li><svg viewBox="0 0 54 54"><path d="M10 27h34" stroke="#2a1608" stroke-width="3" stroke-linecap="round"/><path d="M16 21l-6 6 6 6M38 21l6 6-6 6" fill="none" stroke="#2a1608" stroke-width="3" stroke-linecap="round"/></svg><span><b>Aim.</b> Drag the upper screen to look left, right, up or down. The throw follows your view. Nose button: up or down.</span></li>
     </ul>
     <div id="styles" class="pick" role="group" aria-label="Style"></div>
-    <div id="courses" class="pick" role="group" aria-label="Course"></div>
+    <button id="levelBtn" type="button"><span>2. Level</span><b id="levelName">Choose a level</b><i>Change ›</i></button>
     <button id="play" type="button" disabled>Loading scenery…</button>
+  </div>
+</div>
+
+<div class="ov" id="levels" hidden>
+  <div class="sheet">
+    <div class="lvTop"><h2>Choose a level</h2><button id="levelsDone" type="button">Done</button></div>
+    <div id="courses" class="pick" role="group" aria-label="Course"></div>
   </div>
 </div>
 

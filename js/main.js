@@ -11,6 +11,7 @@ function pickCourse(k, st) {
   HOLES.splice(0, HOLES.length, hole); S.scores = [];
   [...$('styles').children].forEach(b => b.classList.toggle('on', b.dataset.s === styleKey));
   [...$('courses').querySelectorAll('button')].forEach(b => { b.classList.toggle('on', b.dataset.k === courseKey); b.disabled = !COURSES[b.dataset.k][styleKey]; });
+  if ($('levelName')) $('levelName').textContent = COURSES[courseKey].name;
   if (assetsReady && !playing) { loadHole(0); setLie(H.tee[0], H.tee[1]); S.heading = headingTo(S.lie.x, S.lie.z); updateHud(); }
 }
 function styleLogo(c) {
@@ -19,9 +20,12 @@ function styleLogo(c) {
 $('styles').innerHTML = '<span>1. Style</span>'
   + `<button type="button" class="sty" data-s="real">${styleLogo({ sky: '#f3cf9e', rim: '#b9592f', water: '#2f9a94', butte: '#a8482a', top: '#d8a36a' })}<b>Real</b></button>`
   + `<button type="button" class="sty" data-s="fantasy">${styleLogo({ sky: '#bfe8ff', rim: '#3f9a3a', water: '#27b6e0', butte: '#3a7f35', top: '#7fd65a', rainbow: true })}<b>Fantasy</b></button>`;
-$('courses').innerHTML = '<span>2. Course</span>' + Object.entries(COURSES).map(([k, c]) => `<button type="button" data-k="${k}">${c.name}</button>`).join('');
+$('courses').innerHTML = '<span>Level</span>' + Object.entries(COURSES).map(([k, c]) => `<button type="button" data-k="${k}">${c.name}</button>`).join('');
 $('styles').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const st = b.dataset.s; pickCourse(COURSES[courseKey][st] ? null : 'horseshoe', st); });
-$('courses').addEventListener('click', e => { const b = e.target.closest('button'); if (b && !b.disabled) pickCourse(b.dataset.k); });
+$('courses').addEventListener('click', e => { const b = e.target.closest('button'); if (b && !b.disabled) { pickCourse(b.dataset.k); $('levels').hidden = true; } });
+// the level list lives on its own screen that scrolls, so any number of levels can be reached
+$('levelBtn').addEventListener('click', () => { $('levels').hidden = false; $('levels').querySelector('.sheet').scrollTop = 0; });
+$('levelsDone').addEventListener('click', () => { $('levels').hidden = true; });
 pickCourse();
 function start(data) {
   const go = () => {
@@ -74,11 +78,11 @@ $('play').addEventListener('click', playNow);
 addEventListener('popstate', () => {
   if (!playing) return;
   playing = false; clearTimeout(resultTimer); mode = 'aim'; S.started = false;
-  $('card').hidden = true; $('intro').hidden = false; document.body.classList.add('intro');
+  $('card').hidden = true; $('intro').hidden = false; $('levels').hidden = true; document.body.classList.add('intro');
   $('play').textContent = 'Play'; $('shot').className = ''; $('msg').classList.remove('show');
   pickCourse();
 });
 $('play').addEventListener('touchend', playNow);
-document.addEventListener('touchmove', e => e.preventDefault(), { passive: false });
+document.addEventListener('touchmove', e => { if (!e.target.closest || !e.target.closest('.ov')) e.preventDefault(); }, { passive: false }); // menus keep native scrolling
 document.addEventListener('gesturestart', e => e.preventDefault());
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
