@@ -105,7 +105,8 @@ const HS_REAL_ORIGINAL = Object.assign({}, HS_REAL);
     // A continuous erosional slope: broad talus below and steep solid cliff at the rim.
     const e=.18*sst(0,.38,q)+.82*sst(.29,1,q);
     let rimY=lerp(floor,height,e);
-    const rimDetail=(5.5*Math.sin(a*34+.3)+2.0*Math.sin(a*69+1.4)+4*detail)*Math.sin(Math.PI*q);
+    const grooves=fbm3(Math.sin(a)*17,q*2.8+12,Math.cos(a)*17,4);
+    const rimDetail=(15*grooves+6.5*detail+2.3*grit)*Math.sin(Math.PI*q);
     rimY+=rimDetail*sst(.04,.22,q);
     // Outer land is the vast arid mesa stretching out past the canyon rim.
     const distant=teeY-9+8*n(x,z,.0038,41,3)+3*n(x,z,.021,10,2);
@@ -120,7 +121,7 @@ const HS_REAL_ORIGINAL = Object.assign({}, HS_REAL);
     h=lerp(h,floor,notch);
     // Stand on sandstone at the actual edge, with no artificial rectangular tee.
     const td=Math.hypot(x,z-tz);
-    h=lerp(h,teeY,1-sst(3.7,9.2,td));
+    h=lerp(h,teeY,1-sst(2.0,4.6,td));
     return h;
   };
   HS_REAL.name='Castaway';
@@ -131,7 +132,7 @@ const HS_REAL_ORIGINAL = Object.assign({}, HS_REAL);
   HS_REAL.noDress=true;
   HS_REAL.fog=['#cbb8a5',.00105];
   HS_REAL.fogSun='#f7c49a'; HS_REAL.sunCol='#ffdbb7';
-  HS_REAL.sunDir=[.53,.62,.67]; HS_REAL.sunIntensity=3.1; HS_REAL.hemiIntensity=.55;
+  HS_REAL.sunDir=[.53,.62,.67]; HS_REAL.sunIntensity=2.65; HS_REAL.hemiIntensity=.39;
   HS_REAL.pal={moss:.015};
   HS_REAL.tint={rock:[1.68,.86,.60],ground:[1.25,.89,.70],dry:.96,water:'#154e5c'};
   HS_REAL.forest={n:0,scale:.45,palette:['#5d6b34']};
