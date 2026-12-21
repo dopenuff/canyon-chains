@@ -19,10 +19,11 @@ try { assistLvl = localStorage.getItem('dgAssist3') || 'easy'; } catch (e) {}
 if (!ASSIST[assistLvl]) assistLvl = 'easy';
 function setAssist(l) { assistLvl = l; try { localStorage.setItem('dgAssist3', l); } catch (e) {} $('assist').textContent = `Assist: ${ASSIST[l].label}`; }
 let lastGrade = { help: 0, q: 0 };
-// how good the throw was, 0..1: power that matches what the hole needs (the "wisdom"), a smooth swing, a clean line
-function throwQuality(power, shake, rawBank) {
-  const tp = Math.min(1, targetPower());
-  const powerQ = clamp(1 - Math.abs(power - tp) / .25, 0, 1);
+// how good the throw was, 0..1. The power part comes from real physics: where this throw (its power AND its launch
+// angle from the crosshair) would really come down, compared with the hole. Aimed high with too much power it sails
+// long and the odds drop; aimed high with less power it climbs, falls sooner, and the odds come back.
+function throwQuality(D, Dt, shake, rawBank, power) {
+  const powerQ = clamp(1 - Math.abs(D - Dt) / Math.max(.2 * Dt, 6), 0, 1);
   const smoothQ = clamp(1 - (shake || 0) * 1.5, 0, 1);
   const lineQ = Math.abs(rawBank) < STRAIGHT_BEND ? 1 - Math.abs(rawBank) / STRAIGHT_BEND * .5 : 1;
   return clamp((.5 * powerQ + .3 * smoothQ + .2 * lineQ) * (1 - .6 * overpower(power)), 0, 1);
@@ -34,15 +35,22 @@ function intendedBank(raw) { return Math.abs(raw) < STRAIGHT_BEND ? 0 : raw; }
    A hook still flies as a hook, but it lands only slightly to the side of the crosshair (12% of the distance for a
    full hook), so turning the view is how you bend it around something. Hard: no circle, the raw throw. */
 function assistedLaunch(power, rawBank, hMul, shake) {
-  const d = DISCS[S.discIdx], bank = intendedBank(rawBank), bankRad = bankAngle(bank * CURVE_K), la = throwLA(power, hMul);
-  const A = ASSIST[assistLvl], q = throwQuality(power, shake, rawBank);
-  if (!A.circle) { lastGrade = { help: 0, q }; launch(power, 0, rawBank * CURVE_K, true, hMul, shake); return lastGrade; }
-  // where this throw would land if it went down the crosshair line (its own distance, the real ground)
-  const f = fwd(S.heading), r = { x: -f.z, z: f.x };
-  let comp = curveComp(d, power, la, bankRad);
-  const P0 = predictPath(d, power, la, bankRad, S.heading + comp), e0 = P0.pts[P0.pts.length - 1], [x0, z0] = P0.toW(e0[0], e0[2]);
-  const D = Math.max(1, (x0 - S.lie.x) * f.x + (z0 - S.lie.z) * f.z), Dft = D * FT;
-  const diam = (25 + 25 * clamp((Dft - 60) / 340, 0, 1)) / FT * A.circle * (1 + 1.5 * (1 - q)), R = diam / 2;
+  const d = DISCS[S.discIdx], bank = intendedBank(rawBank), bankRad = bankAngle(bank * CURVE_K), la = throwLA(power);
+  const A = ASSIST[assistLvl], f = fwd(S.heading), r = { x: -f.z, z: f.x };
+  // where this throw would really come down along the crosshair line (its power, its angle, the real ground)
+  const carry = (p, a) => { const c = curveComp(d, p, a, bankRad), P = predictPath(d, p, a, bankRad, S.heading + c), e = P.pts[P.pts.length - 1], [x, z] = P.toW(e[0], e[2]); return { c, D: Math.max(1, (x - S.lie.x) * f.x + (z - S.lie.z) * f.z) }; };
+  const C0 = carry(power, la), D = C0.D, Dft = D * FT;
+  // the distance to aim for: the hole, or as far as this angle can go when the hole is out of reach
+  const Dt = Math.min(distToBasket(), power >= .99 ? D : carry(1, throwLA(1)).D);
+  let q = throwQuality(D, Dt, shake, rawBank, power);
+  // putting raises the odds a second way: a crosshair lined up right on the chains (within a few degrees)
+  if (distToBasket() < PUTT_RANGE) { let dA = headingTo(S.lie.x, S.lie.z) - S.heading; dA = Math.abs(Math.atan2(Math.sin(dA), Math.cos(dA))); q = clamp(q * .7 + .3 * clamp(1 - dA / (5 / 57.3), 0, 1), 0, 1); }
+  if (!A.circle) { lastGrade = { help: 0, q, D, Dt }; launch(power, 0, rawBank * CURVE_K, true, null, shake); return lastGrade; }
+  let comp = C0.c;
+  // circle size: 25 ft across at 60 ft out, growing to 50 ft at 400 ft; closer than 60 ft it shrinks with the distance
+  // (a 20 ft putt has about an 8 ft circle). The more accurate the disc, the smaller it is: putter 0.6x, mid 0.8x.
+  const base = Dft >= 60 ? 25 + 25 * clamp((Dft - 60) / 340, 0, 1) : Math.max(3, 25 * Dft / 60), discK = [1, .8, .6][S.discIdx] ?? 1;
+  const diam = base / FT * discK * A.circle * (1 + 1.5 * (1 - q)), R = diam / 2;
   const side = clamp(bank, -1, 1) * .12 * D, ang = Math.random() * Math.PI * 2, off = R * Math.pow(Math.random(), 1 + 3 * q);
   const Lx = S.lie.x + f.x * D + r.x * side + Math.cos(ang) * off, Lz = S.lie.z + f.z * D + r.z * side + Math.sin(ang) * off;
   // aim the release (and fine-tune its speed) so the real flight lands on that spot
@@ -55,8 +63,8 @@ function assistedLaunch(power, rawBank, hMul, shake) {
     if (gotD > 1) spK = clamp(spK * Math.pow(wantD / gotD, .8), .75, 1.3);
     if (Math.abs(dA) < .002 && Math.abs(wantD - gotD) < .5) break;
   }
-  lastGrade = { help: 1, q, R, off };
-  LAUNCH_SPK = spK; launch(power, h - S.heading, bank * CURVE_K, true, hMul, 0); LAUNCH_SPK = 1;
+  lastGrade = { help: 1, q, R, off, D, Dt };
+  LAUNCH_SPK = spK; launch(power, h - S.heading, bank * CURVE_K, true, null, 0); LAUNCH_SPK = 1;
   return lastGrade;
 }
 // fly a throw on flat ground in a sim and return the path (x forward, z to the right) until it falls to dh

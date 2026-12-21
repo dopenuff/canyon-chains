@@ -171,10 +171,10 @@ function drawTilt(T) {
     const st = T.pts.slice(T.lowI || 0);
     // straight reference from the bottom of the pull
     const hz = innerHeight; px.lineWidth = 6; px.lineCap = 'butt';
-    [[0, .18, 'rgba(120,180,255,.5)', 'LOW'], [.18, .42, 'rgba(255,255,255,.35)', 'NORMAL'], [.42, .9, 'rgba(255,150,90,.5)', 'HIGH']].forEach(([a, b, c, t]) => { px.strokeStyle = c; px.beginPath(); px.moveTo(T.lowX - 14, T.low - a * hz); px.lineTo(T.lowX - 14, Math.max(4, T.low - b * hz)); px.stroke(); px.save(); px.font = '700 10px Rubik, system-ui, sans-serif'; px.fillStyle = 'rgba(255,255,255,.8)'; px.textAlign = 'right'; const yy = T.low - (a + Math.min(b, (T.low - 10) / hz)) / 2 * hz; if (yy > 10) px.fillText(t, T.lowX - 20, yy + 3); px.restore(); });
+    // (swing length no longer sets the height: the crosshair does)
     px.strokeStyle = 'rgba(255,255,255,.55)'; px.lineWidth = 2; px.beginPath(); px.moveTo(T.lowX, T.low); px.lineTo(T.lowX, T.low - 170); px.stroke();
     px.strokeStyle = '#ffd23f'; px.lineWidth = 5; px.lineCap = px.lineJoin = 'round'; px.beginPath(); px.moveTo(st[0].x, st[0].y); for (const p of st) px.lineTo(p.x, p.y); px.stroke();
-    if (st.length > 2) { const sh = swingShape(st), b = Math.abs(sh.bank); px.fillText(`${sh.hLbl} · ${b < STRAIGHT_BEND ? 'straight' : (b < .45 ? 'small ' : b < .8 ? '' : 'big ') + (sh.bank > 0 ? 'curve right' : 'curve left')}`, T.lowX, T.low - 180); liveShot(T, sh); }
+    if (st.length > 2) { const sh = swingShape(st), b = Math.abs(sh.bank); px.fillText(`${b < STRAIGHT_BEND ? 'straight' : (b < .45 ? 'small ' : b < .8 ? '' : 'big ') + (sh.bank > 0 ? 'curve right' : 'curve left')}`, T.lowX, T.low - 180); liveShot(T, sh); }
   } else { px.fillText(T.power < .03 ? 'Pull down for power' : 'Now swing up', T.x0, T.y0 - 30); liveShot(T, null); }
   px.fillStyle = DISCS[S.discIdx].color; px.strokeStyle = '#fff'; px.lineWidth = 3; px.shadowBlur = 0;
   px.beginPath(); px.arc(last.x, last.y, 20, 0, 7); px.fill(); px.stroke();

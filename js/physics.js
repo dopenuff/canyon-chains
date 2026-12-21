@@ -66,9 +66,11 @@ function discStart(F, f, sp, laDeg, bank, noseDeg) {
   F.bank = F.bank0 = 0; F.spin = 5.2 * sp * (1 - .4 * (F.wob || 0));
 }
 let LAUNCH_SPK = 1; // set by the assist for one throw: fine distance correction
-// looking up raises the throw (to go over trees and rocks); looking down doesn't push it into the ground
-function loftDeg() { return Math.max(0, S.pitch) * 57.3 * .9; }
-function throwLA(power, hMul) { return clamp(launchAngle(power, hMul) + loftDeg(), -12, 75); }
+/* The crosshair is the aim (Daniel, Dec 21): left/right turns the throw, up/down raises or lowers it, measured from the
+   normal view at this spot (so a cliff tee that starts looking down at the island doesn't throw into the ground).
+   Swing length no longer changes the height: pull = power, swing bend = curve, the view = where it goes. */
+function loftDeg() { return (S.pitch - (S.pitchRef || 0)) * 57.3; }
+function throwLA(power) { return clamp(launchAngle(power, null) + loftDeg(), -12, 70); }
 function launch(power, aimOff, bank, noComp, hMul, shake) {
   const d = DISCS[S.discIdx], over = puttScale(d) ? 0 : overpower(power), wob = clamp((shake || 0) * .8, 0, 1); // only a shaky swing costs distance; the risk zone (90-100%) costs accuracy, never distance
   // execution errors: a clean, in-control throw flies as planned; overpowering or a shaky swing sprays it
@@ -226,7 +228,7 @@ function playableSpot(x, z) {
 function nextLie(l) {
   const cap = H.cap || 9; if (S.strokes >= cap) { S.strokes = cap; return holeDone(true); }
   miniPath.push({ x: S.lie.x, z: S.lie.z }); S.prevLie = { ...S.lie }; setLie(l.x, l.z);
-  S.heading = headingTo(S.lie.x, S.lie.z);
+  S.heading = headingTo(S.lie.x, S.lie.z); S.pitch = S.pitchRef = 0;
   mode = 'aim'; camLerp = .05; autoDisc(); updateHud(); snap();
   if (lieKind(S.lie.x, S.lie.z) === 'trap') $('hint').textContent = lieName('trap') + ': throws go 20% shorter';
 }

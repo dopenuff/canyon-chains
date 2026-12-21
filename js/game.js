@@ -68,7 +68,7 @@ function setDisc(i) {
 }
 $('discs').innerHTML = '<div class="row">' + DISCS.map((d, i) => `<button type="button" data-i="${i}" aria-label="${d.name}"><i style="background:${d.color}"></i></button>`).join('') + '</div><div class="nm"></div>';
 $('discs').addEventListener('click', e => { const b = e.target.closest('button'); if (b && mode === 'aim') setDisc(+b.dataset.i); });
-$('face').addEventListener('click', () => { if (mode === 'aim') { S.heading = headingTo(S.lie.x, S.lie.z); S.pitch = 0; } });
+$('face').addEventListener('click', () => { if (mode === 'aim') { S.heading = headingTo(S.lie.x, S.lie.z); S.pitch = S.pitchRef || 0; } });
 function total() { let t = 0; S.scores.forEach((s, i) => { t += s - HOLES[i].par; }); return t; }
 function rel(t) { return t === 0 ? 'E' : t > 0 ? '+' + t : '' + t; }
 const ft = m => Math.round(m * FT);
@@ -170,7 +170,7 @@ function say(big, small, ms) {
 function setLie(x, z) { S.lie = { x, y: hAt(x, z), z }; }
 function startHole(i, keepState) {
   S.hole = i; loadHole(i);
-  if (!keepState) { S.strokes = 0; setLie(H.tee[0], H.tee[1]); S.prevLie = { ...S.lie }; S.heading = headingTo(S.lie.x, S.lie.z); if (H.line && H.line.length > 2) S.heading = Math.atan2(H.line[1][0] - H.tee[0], -(H.line[1][1] - H.tee[1])); S.pitch = H.pitch0 || 0; }
+  if (!keepState) { S.strokes = 0; setLie(H.tee[0], H.tee[1]); S.prevLie = { ...S.lie }; S.heading = headingTo(S.lie.x, S.lie.z); if (H.line && H.line.length > 2) S.heading = Math.atan2(H.line[1][0] - H.tee[0], -(H.line[1][1] - H.tee[1])); S.pitch = S.pitchRef = H.pitch0 || 0; }
   else S.lie.y = hAt(S.lie.x, S.lie.z);
   mode = 'aim'; camSnap = true; resetTrail(); autoDisc(); updateHud(); snap();
   if (!keepState) say(H.name, `${ft(Math.hypot(H.basket[0] - H.tee[0], H.basket[1] - H.tee[1]))} ft · ${H.tip}`, 4200);
