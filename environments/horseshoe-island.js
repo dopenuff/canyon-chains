@@ -73,7 +73,8 @@ const HS_REAL_ORIGINAL = Object.assign({}, HS_REAL);
   HS_REAL.basket = [cx,cz];
   HS_REAL.line = [HS_REAL.tee,HS_REAL.basket];
   HS_REAL.island = [cx,cz,greenR,greenY-1.1];
-  HS_REAL.pitch0 = -Math.atan2(drop,450/FT);
+  // Frame the distant panoramic horizon above the playable target; the player can aim down.
+  HS_REAL.pitch0 = -.21;
   HS_REAL.bounds = [-185,185,-245,150];
   HS_REAL.center = [0,-59];
   HS_REAL.hf = (x,z) => {
