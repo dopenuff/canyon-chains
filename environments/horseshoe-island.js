@@ -61,65 +61,89 @@ const HS_FANT = Object.assign({}, HS_BASE, {
 
 const HS_REAL_ORIGINAL = Object.assign({}, HS_REAL);
 
-// Castaway, Nevada-inspired canyon test. 450 ft horizontal, 185 ft drop, 90 ft target.
-// Deliberately asymmetrical canyon walls; mineral bedding is a surface treatment,
-// not regularly quantized terrain steps. Shared flight/controls remain untouched.
+// Castaway: original concept composition. A tall natural butte, a narrow encircling
+// river, a continuous high canyon rim and a gorge outlet behind the island.
+// 450 ft across the tee-to-target line, 185 ft downhill. Physics and controls unchanged.
 {
   const k = (450 / FT) / Math.hypot(4,231.6);
   const cx = -4*k, cz = -127*k, tz = 104.6*k;
-  const greenR = 45 / FT, greenY = 8, drop = 185 / FT, teeY = greenY + drop;
-  const n = (x,z,f,seed,o=3) => fbm3(x*f,seed,z*f,o);
-  HS_REAL.tee = [0,tz];
-  HS_REAL.basket = [cx,cz];
+  const greenY = 51, drop = 185/FT, teeY = greenY+drop, greenR = 22.5;
+  const n = (x,z,f,seed,o=3)=>fbm3(x*f,seed,z*f,o);
+  const bank = -4.5;
+  HS_REAL.tee = [0,tz]; HS_REAL.basket = [cx,cz];
   HS_REAL.line = [HS_REAL.tee,HS_REAL.basket];
-  HS_REAL.island = [cx,cz,greenR,greenY-1.1];
-  // Frame the distant panoramic horizon above the playable target; the player can aim down.
-  HS_REAL.pitch0 = -.21;
-  HS_REAL.bounds = [-185,185,-245,150];
-  HS_REAL.center = [0,-59];
+  HS_REAL.island = [cx,cz,greenR,greenY-2.5];
+  HS_REAL.greenR = greenR;
+  HS_REAL.pitch0 = -.19;
+  HS_REAL.bounds = [-185,185,-280,155];
+  HS_REAL.center = [cx,cz];
   HS_REAL.hf = (x,z) => {
-    const broad=n(x,z,.018,13), detail=n(x,z,.095,7), grit=n(x,z,.22,3,2);
-    // An asymmetric river corridor, open toward the distant desert.
-    const xbend = 12*Math.sin((z+35)*.018) + 9*Math.sin(z*.009);
-    const lx = x-xbend;
-    const nearEdge = tz-5 + 7*Math.sin(x*.042) + 4.5*Math.sin(x*.115) + 9*broad;
-    const farEdge = cz-58 + 17*Math.sin(x*.025) + 9*Math.sin(x*.064) + 14*broad;
-    const shelf = -3.6 + detail*.65;
-    // Vertical-ish gullied rock walls with natural buttresses and sloping talus.
-    const nearF = sst(nearEdge-17+detail*3,nearEdge+2,z);
-    const farF = 1-sst(farEdge-14,farEdge+11+detail*4,z);
-    const leftF = 1-sst(-109,-79,lx+14*broad+4*detail);
-    const rightF = sst(84,118,lx+17*broad+5*detail);
-    const nearTop = teeY + 10*broad + 2.7*detail + 1.2*grit;
-    const farTop = 26 + 20*broad + 9*detail + 5*Math.sin(x*.026);
-    const sideTop = 49 + 27*broad + 8*detail + 4*Math.sin(z*.075);
-    const nearRock = lerp(shelf,nearTop,nearF);
-    const farRock = lerp(shelf,farTop,farF);
-    const sides = lerp(shelf,sideTop,Math.max(leftF,rightF));
-    let h = Math.max(nearRock,farRock,sides);
-    // Keep the visible river open beyond the course and prevent an endless high plateau.
-    const dFar = Math.hypot(x,z+55);
-    const distant = 11 + n(x,z,.005,41,4)*18 + n(x,z,.018,10)*5;
-    h = lerp(h,distant,sst(220,500,dFar));
-    // Island: a flat safe landing surface, with a rough rock skirt sloping into the river.
-    const dx=x-cx,dz=z-cz,d=Math.hypot(dx,dz),a=Math.atan2(dz,dx);
-    const rim = greenR + 1.8 + 1.3*Math.sin(a*5+.6) + 1.1*Math.sin(a*9) + detail*1.1;
-    const islandF = 1-sst(Math.max(greenR,rim),rim+7.5,d);
-    h = Math.max(h,lerp(shelf,greenY+detail*.4+grit*.2,islandF));
-    if (d < greenR+1.4) h = lerp(h,greenY,1-sst(greenR,greenR+1.4,d));
-    // A naturally uneven sandstone ledge, level immediately below the player's feet.
-    const td = Math.hypot(x,z-tz);
-    h = lerp(h,teeY,1-sst(2.2,5.5,td));
+    const dx=x-cx,dz=z-cz,r=Math.hypot(dx,dz),a=Math.atan2(dx,-dz);
+    const broad=n(x,z,.018,13),detail=n(x,z,.055,7),grit=n(x,z,.16,3,2);
+    const floor = bank + detail*.55;
+    // Asymmetric RED ROCK BUTTE. Broad uneven rock crown, a sheer layered face,
+    // and a larger foot of natural scree. The water isn't a giant open lake.
+    const edgeWarp=3.5*Math.sin(a*3+.7)+1.8*Math.sin(a*7-1.5)+1.2*Math.sin(a*13+.3);
+    const topR = 27 + edgeWarp*.45;
+    const baseR = 66 + edgeWarp*1.45 + 4.1*broad;
+    const faceR=topR+13+3*Math.sin(a*5+1.1)+2*detail;
+    const cliff=1-sst(topR-1,faceR,r);
+    const skirt=1-sst(topR+3,baseR,r);
+    const foot = lerp(floor,1.8,1-sst(baseR-2.5,baseR+3.5,r));
+    const butteY = foot + (greenY-foot)*(.73*cliff+.27*skirt);
+    const butte = butteY + (detail*1.1+grit*.55)*sst(topR-3,topR+6,r)*(1-sst(baseR-5,baseR+1,r));
+    const crown = lerp(butte,greenY,1-sst(greenR+1,greenR+3.3,r));
+
+    // RIVER RING. The inner and outer banks follow independently eroded contours.
+    // Keep the rim a large connected plateau, not a set of angular stadium seats.
+    const toeR = Math.max(baseR+20,94+5.2*Math.sin(a*3+1.5)+3.7*Math.cos(a*5+.2)+3*broad);
+    let rimR = 130 + 5.5*Math.sin(a*3+.5)+3*Math.sin(a*7-.2)+1.9*Math.sin(a*16+.8);
+    rimR = lerp(rimR,133.1+.6*Math.sin(a*18),sst(.88,.999,-Math.cos(a)));
+    const height = teeY + 5.1*broad + 1.4*detail+5*Math.sin(a*3+.4)*sst(100,126,r);
+    const q=clamp((r-toeR)/(rimR-toeR),0,1);
+    // A continuous erosional slope: broad talus below and steep solid cliff at the rim.
+    const e=.18*sst(0,.38,q)+.82*sst(.29,1,q);
+    let rimY=lerp(floor,height,e);
+    const rimDetail=(5.5*Math.sin(a*34+.3)+2.0*Math.sin(a*69+1.4)+4*detail)*Math.sin(Math.PI*q);
+    rimY+=rimDetail*sst(.04,.22,q);
+    // Outer land is the vast arid mesa stretching out past the canyon rim.
+    const distant=teeY-9+8*n(x,z,.0038,41,3)+3*n(x,z,.021,10,2);
+    rimY=lerp(rimY,distant,sst(185,475,r));
+    let h=Math.max(rimY,crown);
+    // The river exits through a narrow open gorge directly BEHIND the island.
+    // A natural cleft between tall rock walls, bending into the deep desert.
+    const back=-dz;
+    const channelX = cx + 9*Math.sin((back-75)*.027) + Math.max(0,back-150)*.22;
+    const channelD=Math.abs(x-channelX);
+    const notch=(1-sst(11,25+3*detail,channelD))*sst(72,87,back);
+    h=lerp(h,floor,notch);
+    // Stand on sandstone at the actual edge, with no artificial rectangular tee.
+    const td=Math.hypot(x,z-tz);
+    h=lerp(h,teeY,1-sst(2.0,4.6,td));
     return h;
   };
-  HS_REAL.name = 'Castaway';
-  HS_REAL.tip = 'Nevada canyon test · 450 ft across, 185 ft downhill. Land on the island or re-tee.';
-  HS_REAL.panorama = 'a/castaway-panorama.jpg';
-  HS_REAL.strata = 1;
-  HS_REAL.fog = ['#c5b6a2',.00115];
-  HS_REAL.fogSun = '#f2c69c';
-  HS_REAL.sunCol = '#ffdab0';
-  HS_REAL.pal = {moss:.025};
-  HS_REAL.tint = {rock:[1.52,.92,.68],ground:[1.25,1.02,.81],dry:.94,water:'#27827f'};
-  HS_REAL.forest = {n:0,scale:.45,palette:['#5d6b34']};
+  HS_REAL.name='Castaway';
+  HS_REAL.tip='A tall sandstone island within the narrow river bend. Land on its rocky crown or re-tee.';
+  HS_REAL.panorama='a/castaway-panorama.jpg';
+  HS_REAL.strata=1;
+  HS_REAL.mowK=0;
+  HS_REAL.noDress=true;
+  HS_REAL.fog=['#cbb8a5',.00105];
+  HS_REAL.fogSun='#f7c49a'; HS_REAL.sunCol='#ffd0a0';
+  HS_REAL.pal={moss:.015};
+  HS_REAL.tint={rock:[1.68,.86,.60],ground:[1.25,.89,.70],dry:.96,water:'#154e5c'};
+  HS_REAL.forest={n:0,scale:.45,palette:['#5d6b34']};
+  // A few subtle desert grass tufts on the rim and on safe outer shelves, rather
+  // than the generic meadow's logs, huge rocks, or forest ferns.
+  HS_REAL.props=()=>{
+    const group=new THREE.Group();
+    const parts=(MODELS.grass_medium_01||[]).filter(p=>p.tris<700&&p.h>.07);
+    if(parts.length) group.add(scatter(parts,75,()=>{
+      const a=Math.random()*Math.PI*2,r=24+Math.random()*129;
+      const x=cx+r*Math.sin(a),z=cz-r*Math.cos(a),y=hAt(x,z);
+      if(y<1||tNormal(x,z).y<.85||Math.hypot(x,z-tz)<2.5||r<greenR+1) return null;
+      return {x,y:y-.02,z,s:1.2+Math.random()*1.5};
+    },{}));
+    return group;
+  };
 }

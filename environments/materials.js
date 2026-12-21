@@ -99,6 +99,8 @@ gr_*=mix(vec3(.55,.85,.4),vec3(.8,1.,.5),macro_);
 vec3 ground_=mix(gr_,dt_,smoothstep(.66,.8,mac2_*.6+macro_*.45)*.8);
 ground_=mix(ground_,mix(dt_,rk_,.5)*uGroundT,uDry*(.75+.25*macro_));rk_*=uRockT;
 float rockW_=smoothstep(.32,.58,slope_+(rk_.r-.2)*.5);
+// Exposed sandstone crown and rim; play areas on this desert hole are actual stone.
+rockW_=max(rockW_,uStrata*(.69+.22*macro_));
 float mossW_=uMoss*smoothstep(.85,.45,slope_)*smoothstep(.35,.65,mac2_+.2);
 vec3 rock_=mix(rk_,ms_,mossW_);
 // Soft dark and pale sediment layers, varied by lateral erosion. No stair-step mesh.
