@@ -12,7 +12,7 @@ const COURSES = {
   desert: { name: 'Hoodoo Gap · par 3 · desert', real: HOODOO_GAP },
   farm: { name: 'Sunflower Farm · par 4 · shortcut', real: SUNFLOWER_FARM },
   valley: { name: 'Horseshoe Valley · par 3', real: HV_SIZED },
-  horseshoe: { name: 'Horseshoe Island · rim tee · par 3', real: HS_REAL, fantasy: TOY },
+  horseshoe: { name: 'CASTAWAY · NEW 450 ft TEST', real: HS_REAL, fantasy: TOY },
   horseshoeCave: { name: 'Horseshoe Island · cave tee · par 3', real: HS_REAL_CAVE, fantasy: HS_FANT_CAVE },
   rainbow: { name: 'Rainbow Island · par 3', fantasy: HS_FANT },
   steps: { name: 'Waterfall Steps · par 4', real: WS_REAL_S, fantasy: WS_FANT_S },
