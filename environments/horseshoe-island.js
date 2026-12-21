@@ -58,3 +58,30 @@ const HS_FANT = Object.assign({}, HS_BASE, {
   rainbow: true, falls: [{ x: -4, z: -97, w: 9, dir: [0, 1] }, { x: -36, z: -118, w: 6, dir: [-1, .3] }],
   forest: { n: 260, scale: .75, palette: ['#3f8a2c', '#56a034', '#2f7a3a'] }
 });
+
+// G01 isolated geometry prototype: 450 ft horizontal, 55 ft drop, 90 ft green.
+// Existing canyon shape is remapped; no changes to the shared controls or physics.
+{
+  const k = (450 / FT) / Math.hypot(4,231.6);
+  const greenR = 45 / FT;
+  const cx = -4*k, cz = -127*k;
+  const base = hsHeight(cx/k,cz/k,false);
+  const teeBase = hsHeight(0,104.6,false);
+  const sy = (55/FT)/(teeBase-base);
+  HS_REAL.tee = [0,104.6*k];
+  HS_REAL.basket = [cx,cz];
+  HS_REAL.line = [HS_REAL.tee,HS_REAL.basket];
+  HS_REAL.island = [cx,cz,greenR,21];
+  HS_REAL.hf = (x,z) => {
+    const d = Math.hypot(x-cx,z-cz);
+    const ox=x/k, oz=z/k;
+    const h=hsHeight(ox,oz,false)*sy;
+    // Preserve a broad flat target; taper into the surrounding river.
+    const top=base*sy;
+    const blend=1-sst(greenR,greenR+5,d);
+    return lerp(h,top,blend);
+  };
+  HS_REAL.name = 'Horseshoe Canyon - G01 distance test';
+  HS_REAL.tip = '450 ft downhill ace prototype. Wind is not yet enabled.';
+  HS_REAL.forest = {n:0,scale:.45,palette:['#5d6b34']};
+}
