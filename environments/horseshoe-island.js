@@ -71,7 +71,8 @@ const HS_FANT = Object.assign({}, HS_BASE, {
   HS_REAL.tee = [0,104.6*k];
   HS_REAL.basket = [cx,cz];
   HS_REAL.line = [HS_REAL.tee,HS_REAL.basket];
-  HS_REAL.island = [cx,cz,greenR,21];
+  HS_REAL.island = [cx,cz,greenR,base*sy-1];
+  HS_REAL.pitch0 = -Math.atan2(55,450);
   HS_REAL.hf = (x,z) => {
     const d = Math.hypot(x-cx,z-cz);
     const ox=x/k, oz=z/k;
@@ -81,7 +82,7 @@ const HS_FANT = Object.assign({}, HS_BASE, {
     const blend=1-sst(greenR,greenR+5,d);
     return lerp(h,top,blend);
   };
-  HS_REAL.name = 'Horseshoe Canyon - G01 distance test';
+  HS_REAL.name = 'Castaway';
   HS_REAL.tip = '450 ft downhill ace prototype. Wind is not yet enabled.';
   HS_REAL.forest = {n:0,scale:.45,palette:['#5d6b34']};
 }
