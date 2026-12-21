@@ -87,6 +87,17 @@ body.intro #fit,body.intro #fs,body.intro #nose{display:none}
   #msg{top:30%}
 }
 @media(prefers-reduced-motion:reduce){#msg{transition:none}}
+#confetti{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:9}
+#celebrate{position:absolute;left:50%;top:32%;white-space:nowrap;transform:translate(-50%,-50%) scale(.4);text-align:center;pointer-events:none;z-index:10;opacity:0;color:#fff;font-weight:900;text-shadow:0 3px 0 rgba(0,0,0,.35),0 0 18px rgba(0,0,0,.45)}
+#celebrate.show{animation:celebPop 2.6s cubic-bezier(.2,1.6,.4,1) forwards}
+#celebrate b{display:block;font-size:44px;letter-spacing:1px;color:#ffd23f;-webkit-text-stroke:1.5px #7a3d00}
+#celebrate span{display:block;font-size:30px;margin-top:2px}
+#celebrate small{display:block;font-size:14px;font-weight:700;opacity:.9;margin-top:4px}
+#celebrate.l3 b{font-size:48px}#celebrate.l3 span{color:#fff3b0;font-size:38px}
+#celebrate.l2 span{color:#5dff7a}
+@keyframes celebPop{0%{opacity:0;transform:translate(-50%,-50%) scale(.4)}12%{opacity:1;transform:translate(-50%,-50%) scale(1.15)}22%{transform:translate(-50%,-50%) scale(1)}85%{opacity:1;transform:translate(-50%,-50%) scale(1)}100%{opacity:0;transform:translate(-50%,-50%) scale(1.05)}}
+@media(prefers-reduced-motion:reduce){#celebrate.show{animation:none;opacity:1;transform:translate(-50%,-50%)}}
+
 </style>
 <link rel="stylesheet" href="environments/menu.css">
 </head>
@@ -111,6 +122,8 @@ body.intro #fit,body.intro #fs,body.intro #nose{display:none}
 <div id="shot" aria-live="polite"></div>
 <div class="ov" id="rot" hidden><div class="sheet"><svg viewBox="0 0 72 72" aria-hidden="true"><rect x="24" y="8" width="24" height="42" rx="5" fill="none" stroke="#b8451f" stroke-width="4"/><path d="M14 58 h40 a6 6 0 0 0 6 -6" fill="none" stroke="#b8451f" stroke-width="4" stroke-linecap="round"/><path d="M54 46 l6 6 6 -6" fill="none" stroke="#b8451f" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg><h2>Turn your phone sideways</h2><p>This version is built for landscape, like a console screen.</p><button type="button" id="rotok" class="alt">Play upright anyway</button></div></div>
 <div id="msg"></div>
+<canvas id="confetti" hidden></canvas>
+<div id="celebrate" hidden></div>
 <div id="bottom">
   <div id="hint">Hold in the lower area, pull back, then flick up. Bend your swipe to curve the disc.</div>
 </div>
@@ -119,7 +132,7 @@ body.intro #fit,body.intro #fs,body.intro #nose{display:none}
 <div class="ov" id="intro">
   <div class="sheet">
     <h1>Canyon Chains</h1>
-    <p>Choose a style, then a course. <small style="opacity:.5">v23</small></p>
+    <p>Choose a style, then a course. <small style="opacity:.5">v24</small></p>
     <ul class="steps">
       <li><svg viewBox="0 0 54 54"><circle cx="27" cy="34" r="9" fill="#e8613c"/><path d="M27 12v10" stroke="#2a1608" stroke-width="3" stroke-linecap="round"/></svg><span><b>Power.</b> Hold low on the screen and pull DOWN. Stay out of the red RISK zone.</span></li>
       <li><svg viewBox="0 0 54 54"><path d="M27 44V12" stroke="#2a1608" stroke-width="3" stroke-linecap="round"/><path d="M19 20l8-8 8 8" fill="none" stroke="#2a1608" stroke-width="3" stroke-linecap="round"/></svg><span><b>Throw.</b> Swing UP and let go. A straight swing flies straight; a longer swing throws higher.</span></li>
@@ -175,6 +188,7 @@ body.intro #fit,body.intro #fs,body.intro #nose{display:none}
 <script src="js/physics.js"></script>
 <script src="js/controls.js"></script>
 <script src="js/assist.js"></script>
+<script src="js/celebrate.js"></script>
 <script src="js/camera.js"></script>
 <script src="js/main.js"></script>
 </body>

@@ -177,7 +177,7 @@ function finish(kind) {
   evaluateShot(kind);
   const thrown = Math.hypot(F.p.x - S.lie.x, F.p.z - S.lie.z), drop = Math.round((S.lie.y - hAt(F.p.x, F.p.z)) * FT);
   const stats = `${lastThrowTxt} · peak ${ft(F.maxY - S.lie.y)} ft`;
-  if (kind === 'chains') { sfx.chains(); F.p.set(basketPos.x, basketPos.y + .7, basketPos.z); resultTimer = setTimeout(holeDone, 1700); say('Chains!', `${ft(thrown)} ft · ${stats}`, 1700); return; }
+  if (kind === 'chains') { sfx.chains(); F.p.set(basketPos.x, basketPos.y + .7, basketPos.z); resultTimer = setTimeout(holeDone, 2800); celebrate(S.strokes, H.par, `${ft(thrown)} ft`); return; }
   if (H.island) {
     const I = H.island, onI = kind !== 'water' && kind !== 'ob' && Math.hypot(F.p.x - I[0], F.p.z - I[1]) < I[2] && hAt(F.p.x, F.p.z) > I[3];
     if (!onI) {
@@ -206,7 +206,7 @@ function finish(kind) {
     resultTimer = setTimeout(() => nextLie(S.lie), 2200); return;
   }
   if (Math.hypot(F.p.x - basketPos.x, F.p.z - basketPos.z) < 1.3) {
-    S.strokes++; sfx.chains(); say('Tap-in', stats, 1600); resultTimer = setTimeout(holeDone, 1600); return;
+    S.strokes++; sfx.chains(); celebrate(S.strokes, H.par, 'Tap-in'); resultTimer = setTimeout(holeDone, 2600); return;
   }
   const lk = lieKind(F.p.x, F.p.z);
   say(`${ft(thrown)} ft · ${lieName(lk)}`, (lk === 'trap' ? 'next throw goes 20% shorter · ' : '') + stats + (Math.abs(drop) > 6 ? ` · ${drop > 0 ? 'dropped' : 'climbed'} ${Math.abs(drop)} ft` : ''), 2000);
