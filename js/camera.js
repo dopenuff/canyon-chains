@@ -9,6 +9,7 @@ function safeCam(target, from) {
 }
 function updateCamera() {
   let want, look;
+  const courseFov=baseFov+(camera.aspect>=1?(H.landscapeFovExtra||0):0);
   if (mode === 'flight' || mode === 'result' || mode === 'card') {
     const F = flight, hv = new THREE.Vector3(F.v.x, 0, F.v.z);
     if (hv.lengthSq() > .5) hv.normalize(); else hv.copy(camDir);
@@ -24,9 +25,9 @@ function updateCamera() {
     }
     want = safeCam(want, F.p);
     const sp = Math.hypot(F.v.x, F.v.z);
-    camera.fov += ((baseFov + (mode === 'flight' && !F.ground ? Math.min(8, sp * .2) : 0)) - camera.fov) * .08; camera.updateProjectionMatrix();
+    camera.fov += ((courseFov + (mode === 'flight' && !F.ground ? Math.min(8, sp * .2) : 0)) - camera.fov) * .08; camera.updateProjectionMatrix();
   } else {
-    if (Math.abs(camera.fov - baseFov) > .05) { camera.fov += (baseFov - camera.fov) * .1; camera.updateProjectionMatrix(); }
+    if (Math.abs(camera.fov - courseFov) > .05) { camera.fov += (courseFov - camera.fov) * .1; camera.updateProjectionMatrix(); }
     const f = fwd(S.heading); camDir.copy(f);
     const base = new THREE.Vector3(S.lie.x, S.lie.y, S.lie.z);
     want = base.clone().addScaledVector(f, H.edge ? -.25 : -1.7).addScaledVector(new THREE.Vector3(-f.z, 0, f.x), H.edge ? .1 : .35); want.y = S.lie.y + 1.75;

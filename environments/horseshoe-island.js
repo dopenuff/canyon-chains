@@ -75,6 +75,7 @@ const HS_REAL_ORIGINAL = Object.assign({}, HS_REAL);
   HS_REAL.island = [cx,cz,greenR,greenY-2.5];
   HS_REAL.greenR = greenR;
   HS_REAL.pitch0 = -.19;
+  HS_REAL.landscapeFovExtra=9;
   HS_REAL.bounds = [-185,185,-280,155];
   HS_REAL.center = [cx,cz];
   HS_REAL.hf = (x,z) => {
@@ -119,7 +120,7 @@ const HS_REAL_ORIGINAL = Object.assign({}, HS_REAL);
     h=lerp(h,floor,notch);
     // Stand on sandstone at the actual edge, with no artificial rectangular tee.
     const td=Math.hypot(x,z-tz);
-    h=lerp(h,teeY,1-sst(2.0,4.6,td));
+    h=lerp(h,teeY,1-sst(3.7,9.2,td));
     return h;
   };
   HS_REAL.name='Castaway';
@@ -129,7 +130,8 @@ const HS_REAL_ORIGINAL = Object.assign({}, HS_REAL);
   HS_REAL.mowK=0;
   HS_REAL.noDress=true;
   HS_REAL.fog=['#cbb8a5',.00105];
-  HS_REAL.fogSun='#f7c49a'; HS_REAL.sunCol='#ffd0a0';
+  HS_REAL.fogSun='#f7c49a'; HS_REAL.sunCol='#ffdbb7';
+  HS_REAL.sunDir=[.53,.62,.67]; HS_REAL.sunIntensity=3.1; HS_REAL.hemiIntensity=.55;
   HS_REAL.pal={moss:.015};
   HS_REAL.tint={rock:[1.68,.86,.60],ground:[1.25,.89,.70],dry:.96,water:'#154e5c'};
   HS_REAL.forest={n:0,scale:.45,palette:['#5d6b34']};

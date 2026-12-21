@@ -70,10 +70,11 @@ function setAtmosphere(Hd) {
   skyMat.needsUpdate = true;
   TU.uStrata.value = Hd.strata || 0;
   SUN_DIR.copy(SUN0).applyAxisAngle(new THREE.Vector3(0, 1, 0), SKY_ROT).normalize();
+  if(Hd.sunDir) SUN_DIR.set(...Hd.sunDir).normalize();
   scene.fog.color.copy(C(Hd.fog[0])); scene.fog.density = Hd.fog[1];
   fogUniforms.uFogSun.value.copy(C(Hd.fogSun)); fogUniforms.uSunDir.value.copy(SUN_DIR);
-  sun.color.copy(C(Hd.sunCol)); sun.intensity = 3.6;
-  hemi.color.copy(C('#b9cde6')); hemi.groundColor.copy(C('#5a4a36')); hemi.intensity = .25;
+  sun.color.copy(C(Hd.sunCol)); sun.intensity = Hd.sunIntensity ?? 3.6;
+  hemi.color.copy(C('#b9cde6')); hemi.groundColor.copy(C('#5a4a36')); hemi.intensity = Hd.hemiIntensity ?? .25;
   sun.target.position.set(Hd.center[0], 0, Hd.center[1]);
   sun.position.copy(SUN_DIR).multiplyScalar(350).add(sun.target.position);
 }
