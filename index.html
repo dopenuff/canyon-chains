@@ -34,6 +34,7 @@ canvas{display:block}
 #dist{position:absolute;left:14px;top:calc(env(safe-area-inset-top) + 84px);font-weight:800;font-size:15px;pointer-events:none;text-shadow:0 1px 3px rgba(0,0,0,.6)}
 #mini{position:absolute;right:12px;top:calc(env(safe-area-inset-top) + 126px);border-radius:12px;background:rgba(10,20,10,.45);box-shadow:0 2px 10px rgba(0,0,0,.35);pointer-events:none;z-index:5}
 #ctrl{position:absolute;left:12px;top:calc(env(safe-area-inset-top) + 110px);min-height:34px;font-size:13px;padding:0 12px;pointer-events:auto}
+#assist{position:absolute;left:12px;top:calc(env(safe-area-inset-top) + 150px);min-height:34px;font-size:13px;padding:0 12px;pointer-events:auto}
 #shot{position:absolute;left:50%;top:calc(env(safe-area-inset-top) + 58px);transform:translateX(-50%);border-radius:999px;padding:6px 16px;font-size:15px;font-weight:800;white-space:nowrap;pointer-events:none;display:none;color:#fff;box-shadow:0 2px 10px rgba(0,0,0,.35);z-index:6}
 #shot small{font-weight:600;opacity:.9;font-size:12px;margin-left:6px}
 #shot.g{background:rgba(40,160,70,.9)}#shot.y{background:rgba(214,160,20,.92)}#shot.r{background:rgba(210,55,40,.92)}
@@ -72,6 +73,7 @@ body.intro #fit,body.intro #fs,body.intro #nose{display:none}
   #hole b{font-size:16px}#hole span{font-size:12px}
   #dist{top:calc(env(safe-area-inset-top) + 66px);left:calc(env(safe-area-inset-left) + 14px)}
   #ctrl{top:calc(env(safe-area-inset-top) + 8px);left:auto;right:calc(env(safe-area-inset-right) + 232px);min-height:40px}
+  #assist{top:calc(env(safe-area-inset-top) + 54px);left:auto;right:calc(env(safe-area-inset-right) + 232px);min-height:36px}
   #face{top:calc(env(safe-area-inset-top) + 8px);right:calc(env(safe-area-inset-right) + 96px);min-height:40px}
   #mini{top:calc(env(safe-area-inset-top) + 64px);right:calc(env(safe-area-inset-right) + 12px)}
   #bottom{flex-direction:row;justify-content:space-between;align-items:flex-end;padding:0 calc(env(safe-area-inset-right) + 12px) calc(env(safe-area-inset-bottom) + 10px) calc(env(safe-area-inset-left) + 12px)}
@@ -95,6 +97,7 @@ body.intro #fit,body.intro #fs,body.intro #nose{display:none}
 <div id="dist"></div>
 <button id="face" type="button">Face basket</button>
 <button id="ctrl" type="button">Controls: Precision</button>
+<button id="assist" type="button">Assist: Normal</button>
 <button id="fs" type="button" aria-label="Full screen">⛶</button>
 <button id="fit" type="button" aria-label="Move controls up">⇕</button>
 <button id="nose" type="button">Nose: flat</button>
@@ -110,7 +113,7 @@ body.intro #fit,body.intro #fs,body.intro #nose{display:none}
 <div class="ov" id="intro">
   <div class="sheet">
     <h1>Canyon Chains</h1>
-    <p>Choose a style, then a course. <small style="opacity:.5">v15</small></p>
+    <p>Choose a style, then a course. <small style="opacity:.5">v16</small></p>
     <ul class="steps">
       <li><svg viewBox="0 0 54 54"><circle cx="27" cy="34" r="9" fill="#e8613c"/><path d="M27 12v10" stroke="#2a1608" stroke-width="3" stroke-linecap="round"/></svg><span><b>Power.</b> Hold low on the screen and pull DOWN. Stay out of the red RISK zone.</span></li>
       <li><svg viewBox="0 0 54 54"><path d="M27 44V12" stroke="#2a1608" stroke-width="3" stroke-linecap="round"/><path d="M19 20l8-8 8 8" fill="none" stroke="#2a1608" stroke-width="3" stroke-linecap="round"/></svg><span><b>Throw.</b> Swing UP and let go. A straight swing flies straight; a longer swing throws higher.</span></li>
@@ -165,6 +168,7 @@ body.intro #fit,body.intro #fs,body.intro #nose{display:none}
 <script src="js/game.js"></script>
 <script src="js/physics.js"></script>
 <script src="js/controls.js"></script>
+<script src="js/assist.js"></script>
 <script src="js/camera.js"></script>
 <script src="js/main.js"></script>
 </body>

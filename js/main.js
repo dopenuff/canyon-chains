@@ -57,6 +57,9 @@ $('fit').addEventListener('pointerdown', e => e.stopPropagation());
 const NOSES = [[0, 'flat'], [4, 'up'], [8, 'way up'], [-4, 'down'], [-8, 'way down']]; let noseI = 0;
 $('nose').addEventListener('click', e => { e.stopPropagation(); noseI = (noseI + 1) % NOSES.length; S.nose = NOSES[noseI][0]; $('nose').textContent = 'Nose: ' + NOSES[noseI][1];  });
 $('nose').addEventListener('pointerdown', e => e.stopPropagation());
+$('assist').addEventListener('click', e => { e.stopPropagation(); setAssist({ easy: 'normal', normal: 'hard', hard: 'easy' }[assistLvl]); });
+$('assist').addEventListener('pointerdown', e => e.stopPropagation());
+setAssist(assistLvl);
 function canFull() { const d = document.documentElement; return !!(d.requestFullscreen || d.webkitRequestFullscreen); }
 function goFull() {
   const d = document.documentElement;

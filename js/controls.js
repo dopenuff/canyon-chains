@@ -65,12 +65,13 @@ function precisionRelease(T, x, y, pts) {
     $('hint').textContent = T.power < .03 ? 'Pull down first' : 'Swing up farther';
     return;
   }
-  const sh = swingShape(st), bank = Math.abs(sh.bank) < .06 ? 0 : sh.bank;
+  const sh = swingShape(st), bank = assistBank(sh.bank);
   lastPath = { pts: st, ok: true }; padFade = 1;
   meter.last = T.power; meter.shown = T.power; meter.hold = 2.5;
-  const shake = swingShake(st);
-  lastAim = sh.aim;
-  launch(T.power, sh.aim, bank, true, sh.hMul, shake);
+  const shake = swingShake(st) * ASSIST[assistLvl].shakeK;
+  const aim = assistAim(sh.aim), la = clamp(launchAngle(T.power, sh.hMul), -12, 75);
+  lastAim = aim;
+  launch(T.power, aim + curveComp(DISCS[S.discIdx], T.power, la, bankAngle(bank)) + aimPull(shake), bank, true, sh.hMul, shake);
 }
 let lastAcc = null, lastAim = null, shot = null, shotFb = null;
 function row(k, v, cls) { return `<div class="r"><b>${k}</b><span class="${cls || ''}">${v}</span></div>`; }
@@ -226,9 +227,9 @@ function analyze(pts) {
   // curve from bulge
   let dev = 0;
   for (const p of st) { const c = (cx * (p.y - S0.y) - cy * (p.x - S0.x)) / len; if (Math.abs(c) > Math.abs(dev)) dev = c; }
-  const bank = clamp(-dev / len * 3.2, -1, 1);
+  const bank = assistBank(clamp(-dev / len * 3.2, -1, 1)), aim = assistAim(aimOff), la = clamp(launchAngle(power, null), -12, 75);
   lastPath = { pts: st, ok: true }; padFade = 1;
-  launch(power, aimOff, Math.abs(bank) < .06 ? 0 : bank);
+  launch(power, aim + curveComp(DISCS[S.discIdx], power, la, bankAngle(bank)) + aimPull(0), bank, true);
 }
 
 function drawPad() {

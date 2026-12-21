@@ -74,11 +74,12 @@ function frame(now) {
     acc += dt * timeScale; let n = 0;
     while (acc >= DT && mode === 'flight') { physStep(); acc -= DT; if (++n % 3 === 0) trailPush(flight.p); }
   } else acc = 0;
+  updateAimMarker(clock);
   if (mode === 'aim' || mode === 'intro') {
     const f = fwd(S.heading), r = new THREE.Vector3(-f.z, 0, f.x);
     discMesh.position.set(S.lie.x, S.lie.y + (H.edge ? .75 : 1.15), S.lie.z).addScaledVector(f, H.edge ? .55 : .9).addScaledVector(r, H.edge ? .55 : .45);
     discMesh.rotation.set(0, 0, 0);
-    aimDots.forEach((d, i) => { d.visible = mode === 'aim' && !H.edge; d.position.set(S.lie.x, 0, S.lie.z).addScaledVector(f, 2.5 + i * 2.4); d.position.y = hAt(d.position.x, d.position.z) + .07; });
+    aimDots.forEach((d, i) => { d.visible = false; d.position.set(S.lie.x, 0, S.lie.z).addScaledVector(f, 2.5 + i * 2.4); d.position.y = hAt(d.position.x, d.position.z) + .07; });
     shadow.visible = false;
   } else {
     discMesh.position.lerpVectors(flight.prev, flight.p, mode === 'flight' ? clamp(acc / DT, 0, 1) : 1); // smooth between physics steps
