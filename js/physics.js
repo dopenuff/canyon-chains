@@ -6,10 +6,13 @@ let lastThrowTxt = '';
    Angle of attack grows as the disc slows and drops; past ~23 deg it stalls, and a nose-up disc falling
    flat gets pushed backward. Bank (from the swing's bend) turns the lift sideways for hooks; fade rolls
    the disc left as it slows, turn rolls it right while it is fast. */
-const AERO = { rho: 1.225, S: Math.PI * .107 * .107, dia: .214, m: .175, cla: 1.4, cda: .9, a0: -.07, stall: .4, cma: .004 };
+const AERO = { rho: 1.225, S: Math.PI * .107 * .107, dia: .214, m: .175, cla: 1.4, cda: .9, a0: -.07, stall: .5, cma: .004, aMax: .45, relax: 1.5, tail: 1 };
 AERO.dI = .25 * AERO.m * .107 * .107; // spin-axis minus tilt-axis moment of inertia (thin disc)
 const WIND0 = { x: 0, y: 0, z: 0 };
-function aeroCL(a, d) { const st = AERO.stall; if (a > st) return (d.cl0 + AERO.cla * st) * Math.max(.1, Math.cos(1.6 * (a - st))); if (a < -st) return (d.cl0 - AERO.cla * st) * Math.max(.1, Math.cos(1.6 * (a + st))); return d.cl0 + AERO.cla * a; }
+/* Lift curve (Potts & Crowther, ICAS 2000 wind tunnel: lift rises in a straight line from 5 to 27 degrees, no stall
+   inside 30 degrees). Past ~29 degrees the disc acts like a flat plate (Hoerner): lift keeps holding it up, easing off
+   toward 90 degrees, and never collapses to nothing while the disc is face-on to the air. */
+function aeroCL(a, d) { const st = AERO.stall, sg = Math.sign(a) || 1, aa = Math.abs(a); if (aa <= st) return d.cl0 + AERO.cla * a; const top = d.cl0 * sg + AERO.cla * st * sg; return top * Math.max(.15, Math.sin(2 * aa) / Math.sin(2 * st)); }
 /* Physical disc flight (after Hummel's frisbee model and disc golf CFD studies):
    - Air flows over and under the disc. Lift = q*S*CL(alpha), drag = q*S*CD(alpha), with q = 1/2 * rho * airspeed^2.
      alpha (angle of attack) is the angle between the disc's plane and the oncoming air, so a nose-up disc gets
@@ -25,14 +28,18 @@ function airStep(F, d, damp) {
   const dn = vx * n.x + vy * n.y + vz * n.z, a = Math.asin(clamp(-dn, -1, 1));
   let lx = n.x - dn * vx, ly = n.y - dn * vy, lz = n.z - dn * vz; const ll = Math.hypot(lx, ly, lz) || 1; lx /= ll; ly /= ll; lz /= ll;
   const m = d.m || AERO.m, q = .5 * AERO.rho * sp * sp, qa = q * AERO.S / m; // lighter discs are pushed around more by the air (and by wind)
-  const L = qa * aeroCL(a, d) * damp, D = qa * Math.min(1.2, d.cd0 + AERO.cda * (a - AERO.a0) ** 2) * (1 + (F.wob || 0) * .9);
+  const L = qa * aeroCL(a, d) * damp, D = qa * Math.min(1.3, Math.max(d.cd0 + AERO.cda * (a - AERO.a0) ** 2, 2 * Math.sin(a) ** 2)) * (1 + (F.wob || 0) * .9) * (1 + (AERO.tail || 0) * clamp((a - .3) / .15, 0, 1)); // past ~30 deg: flat-plate drag (Hoerner)
+  // The air under a flat-flying disc keeps it gliding forward (Daniel): as it slows and drops, it settles nose-down
+  // so its angle to the air never passes ~29 degrees. It keeps traveling forward on a glide path instead of
+  // dropping straight down. It only falls straight once it has rolled onto its side (n.y small) or hits something.
+  if (a > AERO.aMax && n.y > .3) { _ax.set(n.y * vz - n.z * vy, n.z * vx - n.x * vz, n.x * vy - n.y * vx); const al = _ax.length(); if (al > 1e-6) { _ax.multiplyScalar(1 / al); n.applyAxisAngle(_ax, Math.min(a - AERO.aMax, AERO.relax * DT)).normalize(); } }
   v.x += (L * lx - D * vx) * DT; v.y += (L * ly - D * vy - G) * DT; v.z += (L * lz - D * vz) * DT;
   // gyroscopic roll from the pitching moment (overpowering an understable disc makes it turn over)
   const cm = d.cm0 + (d.cma ?? AERO.cma) * a, roll = q * AERO.S * AERO.dia * cm / (Math.max(20, F.spin || 150) * AERO.dI * m / AERO.m) * damp;
   if (roll) {
     const y0 = n.y; _ax.set(vx, vy, vz); n.applyAxisAngle(_ax, roll * DT).normalize();
     // a real disc that fades hard hyzers out and drops; it doesn't keep rolling over into a sideways glide
-    if (n.y < (F.capY || .9) && n.y < y0 && F.fadeCap !== false) n.applyAxisAngle(_ax, -roll * DT).normalize();
+    if (n.y < (F.capY || .94) && n.y < y0 && F.fadeCap !== false) n.applyAxisAngle(_ax, -roll * DT).normalize();
   }
 }
 const _ax = new THREE.Vector3();

@@ -42,11 +42,13 @@ function assistedLaunch(power, rawBank, hMul, shake) {
   const carry = (p, a) => { const c = curveComp(d, p, a, bankRad), P = predictPath(d, p, a, bankRad, S.heading + c), e = P.pts[P.pts.length - 1], [x, z] = P.toW(e[0], e[2]); return { c, D: Math.max(1, (x - S.lie.x) * f.x + (z - S.lie.z) * f.z) }; };
   const C0 = carry(power, la), D = C0.D, Dft = D * FT;
   // the distance to aim for: the hole, or as far as this angle can go when the hole is out of reach
-  const Dt = Math.min(distToBasket(), power >= .99 ? D : carry(1, throwLA(1)).D);
+  // a putt must pass through the chains, not land at the foot of the pole, so its target is a little past the basket
+  // (PUTT_OVER): the right putt carries past the hole if it misses (Daniel: the putter overthrows its target)
+  const putt = distToBasket() < PUTT_RANGE, Dt = Math.min(distToBasket() + (putt ? PUTT_OVER : 0), power >= .99 ? D : carry(1, throwLA(1)).D);
   let q = throwQuality(D, Dt, shake, rawBank, power);
   // putting raises the odds a second way: a crosshair lined up right on the chains (within a few degrees)
   let badAim = false;
-  if (distToBasket() < PUTT_RANGE) { let dA = headingTo(S.lie.x, S.lie.z) - S.heading; dA = Math.abs(Math.atan2(Math.sin(dA), Math.cos(dA))); q = clamp(q * .7 + .3 * clamp(1 - dA / (5 / 57.3), 0, 1), 0, 1); badAim = dA > 8 / 57.3; }
+  if (putt) { let dA = headingTo(S.lie.x, S.lie.z) - S.heading; dA = Math.abs(Math.atan2(Math.sin(dA), Math.cos(dA))); q = clamp(q * .7 + .3 * clamp(1 - dA / (5 / 57.3), 0, 1), 0, 1); badAim = dA > 8 / 57.3; }
   // a bad throw gets no assist at all and flies on pure physics (Daniel): badly over- or underthrown or a bad
   // trajectory (its real carry more than 25% off what's needed), a wild throw overall, or a putt aimed off the chains
   const bad = lastPowerQ <= 0 || q < .3 || badAim;

@@ -12,8 +12,8 @@ const DISCS = [
   { id: 'putter', name: 'Putter', reach: 200 / FT, fn: [2, 3, 0, 1], turn: .03, max: 25, fade: .1, vt: 15, cl0: .19, cd0: .085, m: .168, cm0: 0, cma: .0006, la: 6, hRange: [4.5, 9], bendK: .3, color: '#ffd23f' }
 ];
 // Design rule (design doc, approved Dec 20): a disc's reach is the flat carry of a perfect 100% throw, and
-// carry = power x reach. Inside PUTT_RANGE the putter switches to a gentler putting scale (full pull = PUTT_REACH).
-const PUTT_RANGE = 18, PUTT_REACH = 62 / FT;
+// carry = power x reach. Inside PUTT_RANGE the putter switches to a gentler putting scale (full pull = PUTT_REACH, 80 ft: a full putt always carries past the basket except at the very edge of the range).
+const PUTT_RANGE = 18, PUTT_REACH = 80 / FT, PUTT_OVER = 2.5;
 
 /* ---------- noise ---------- */
 const PERM = new Uint8Array(512);
