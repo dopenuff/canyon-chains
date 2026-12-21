@@ -5,34 +5,35 @@
    angle steers the throw, no curve correction) for later, and for motion controls. */
 let assistLvl = 'easy'; // Daniel, Dec 21: default to the easier, arcade setting unless the player picks another
 try { assistLvl = localStorage.getItem('dgAssist2') || 'easy'; } catch (e) {}
+/* How sports games do it (PGA Tour 2K, EA PGA Tour, Mario Golf): every swing is graded. Inside a "perfect" window the
+   shot flies exactly as previewed; past it, the error grows with how far the swing missed. Easier settings widen the
+   window, and the easiest gives a clean shot almost every time. Here the grade comes from how straight the upswing
+   was, how smooth it was, and how clean the curve was. Nothing is pulled toward the basket: assist only forgives YOUR
+   mistakes, so a sloppy swing still goes where the sloppy swing sends it.
+   win = misses that still count as perfect; span = how far past the window the help fades out to nothing. */
 const ASSIST = {
-  // win = how far off the basket (degrees) your aim can be and still get pulled in; pull = how much of that gap a clean swing closes
-  easy: { dead: .45, errK: .3, shakeK: .3, win: 9 * Math.PI / 180, pull: 1 },
-  normal: { dead: .3, errK: .7, shakeK: .5, win: 4 * Math.PI / 180, pull: .6 },
-  hard: { dead: .06, errK: 1, shakeK: 1, win: 0, pull: 0 }
+  easy: { dead: .45, win: 1, span: 3 },
+  normal: { dead: .3, win: .45, span: 1.2 },
+  hard: { dead: .06, win: 0, span: 0 }
 };
+let lastGrade = { help: 0, label: '' };
+// miss = 1 means a clearly crooked swing; returns how much of the mistake is forgiven (1 = all of it)
+function gradeThrow(rawAim, shake, rawBank) {
+  const A = ASSIST[assistLvl];
+  const wobble = Math.abs(rawBank) < A.dead ? Math.abs(rawBank) / Math.max(A.dead, .06) * .5 : 0; // a straight throw with a bend in it
+  const miss = Math.abs(rawAim) / .05 + (shake || 0) * 1.4 + wobble;
+  const help = !A.span ? 0 : miss <= A.win ? 1 : clamp(1 - (miss - A.win) / A.span, 0, 1);
+  const label = miss <= .35 ? 'Perfect release' : miss <= A.win ? 'Clean release' : help > .4 ? 'Slightly off' : 'Off line';
+  return lastGrade = { help, miss, label };
+}
 function setAssist(l) { assistLvl = l; try { localStorage.setItem('dgAssist2', l); } catch (e) {} $('assist').textContent = 'Assist: ' + l[0].toUpperCase() + l.slice(1); }
 // curve after the dead zone: small wobbles are straight, the rest is rescaled to the full range
 function assistBank(raw) {
   const A = ASSIST[assistLvl]; if (Math.abs(raw) < A.dead) return 0;
   return assistLvl === 'hard' ? raw : Math.sign(raw) * (Math.abs(raw) - A.dead) / (1 - A.dead);
 }
-// Easy and Normal aim with the camera only (the swing's angle is ignored)
-function assistAim(rawAim) { return assistLvl === 'hard' ? rawAim : 0; }
-/* Assisted aiming (like aim assist in shooters): when your aim is close to the basket, the throw is pulled onto it.
-   How close counts, and how much it pulls, depend on the level and on how clean the swing was (shake 0 = perfect). */
-function aimLocked() {
-  const A = ASSIST[assistLvl]; if (!A.win || !basketPos) return false;
-  const dlt = Math.atan2(basketPos.x - S.lie.x, -(basketPos.z - S.lie.z)) - S.heading;
-  return Math.abs(Math.atan2(Math.sin(dlt), Math.cos(dlt))) < A.win * .6;
-}
-function aimPull(shake) {
-  const A = ASSIST[assistLvl]; if (!A.win || !basketPos) return 0;
-  let dlt = Math.atan2(basketPos.x - S.lie.x, -(basketPos.z - S.lie.z)) - S.heading; dlt = Math.atan2(Math.sin(dlt), Math.cos(dlt));
-  if (Math.abs(dlt) > A.win) return 0;
-  const edge = Math.abs(dlt) < A.win * .6 ? 1 : (A.win - Math.abs(dlt)) / (A.win * .4); // fades out at the edge of the window
-  return dlt * A.pull * edge * clamp(1 - (shake || 0) * 1.5, 0, 1);
-}
+// what's left of the swing's mistakes after the grade: help 1 = the clean intended throw, 0 = the raw swing
+function assistMix(raw, clean, help) { return clean + (raw - clean) * (1 - help) * (1 - help); } // eased: a near-miss keeps only a small part of its error
 // fly a throw on flat ground in a sim and return the path (x forward, z to the right) until it falls to dh
 const SIM3 = { v: new THREE.Vector3(), n: new THREE.Vector3(), bank: 0, bank0: 0 }, SIMD3 = new THREE.Vector3(1, 0, 0);
 function simPath(d, power, laDeg, bankRad, dhAt) {
@@ -88,8 +89,7 @@ function updateAimMarker(clock) {
   const show = mode === 'aim';
   aimRing.visible = aimDot.visible = show; if (!show) { pathDots.forEach(s => s.visible = false); return; }
   if ((aimFrame++ & 1) === 0) {
-    const L = liveThrow(), bankRad = bankAngle(L.bank), pull = aimPull(0), comp = curveComp(L.d, L.power, L.la, bankRad) + pull;
-    aimRing.material.color.set(aimLocked() ? '#5dff7a' : '#ffd23f'); // green = locked on the basket
+    const L = liveThrow(), bankRad = bankAngle(L.bank), comp = curveComp(L.d, L.power, L.la, bankRad);
     const key = [L.power.toFixed(3), L.bank.toFixed(2), L.la.toFixed(1), S.heading.toFixed(3), S.lie.x.toFixed(1), S.lie.z.toFixed(1), S.discIdx, S.nose, assistLvl].join();
     if (key !== aimKey) {
       aimKey = key;

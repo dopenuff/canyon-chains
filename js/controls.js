@@ -65,13 +65,16 @@ function precisionRelease(T, x, y, pts) {
     $('hint').textContent = T.power < .03 ? 'Pull down first' : 'Swing up farther';
     return;
   }
-  const sh = swingShape(st), bank = assistBank(sh.bank);
+  const sh = swingShape(st), shake0 = swingShake(st), G = gradeThrow(sh.aim, shake0, sh.bank);
+  const bank = assistMix(sh.bank, assistBank(sh.bank), G.help);
   lastPath = { pts: st, ok: true }; padFade = 1;
   meter.last = T.power; meter.shown = T.power; meter.hold = 2.5;
-  const shake = swingShake(st) * ASSIST[assistLvl].shakeK;
-  const aim = assistAim(sh.aim), la = clamp(launchAngle(T.power, sh.hMul), -12, 75);
+  const shake = shake0 * (1 - G.help) * (1 - G.help);
+  const aim = assistMix(sh.aim, 0, G.help), la = clamp(launchAngle(T.power, sh.hMul), -12, 75);
   lastAim = aim;
-  launch(T.power, aim + curveComp(DISCS[S.discIdx], T.power, la, bankAngle(bank)) + aimPull(shake), bank, true, sh.hMul, shake);
+  // the preview's curve correction is the throw you meant; what the grade didn't forgive is added on top
+  launch(T.power, aim + curveComp(DISCS[S.discIdx], T.power, la, bankAngle(assistBank(sh.bank))), bank, true, sh.hMul, shake);
+  if (assistLvl !== 'hard') badge(G.label, G.help < 1 ? `assist ${Math.round(G.help * 100)}%` : '', G.miss <= ASSIST[assistLvl].win ? 'g' : G.help > .4 ? 'y' : 'r');
 }
 let lastAcc = null, lastAim = null, shot = null, shotFb = null;
 function row(k, v, cls) { return `<div class="r"><b>${k}</b><span class="${cls || ''}">${v}</span></div>`; }
@@ -227,9 +230,10 @@ function analyze(pts) {
   // curve from bulge
   let dev = 0;
   for (const p of st) { const c = (cx * (p.y - S0.y) - cy * (p.x - S0.x)) / len; if (Math.abs(c) > Math.abs(dev)) dev = c; }
-  const bank = assistBank(clamp(-dev / len * 3.2, -1, 1)), aim = assistAim(aimOff), la = clamp(launchAngle(power, null), -12, 75);
+  const rawBank = clamp(-dev / len * 3.2, -1, 1), G = gradeThrow(aimOff * .3, 0, rawBank);
+  const bank = assistMix(rawBank, assistBank(rawBank), G.help), aim = assistMix(aimOff, 0, G.help), la = clamp(launchAngle(power, null), -12, 75);
   lastPath = { pts: st, ok: true }; padFade = 1;
-  launch(power, aim + curveComp(DISCS[S.discIdx], power, la, bankAngle(bank)) + aimPull(0), bank, true);
+  launch(power, aim + curveComp(DISCS[S.discIdx], power, la, bankAngle(assistBank(rawBank))), bank, true);
 }
 
 function drawPad() {

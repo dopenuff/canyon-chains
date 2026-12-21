@@ -68,7 +68,7 @@ function discStart(F, f, sp, laDeg, bank, noseDeg) {
 function launch(power, aimOff, bank, noComp, hMul, shake) {
   const d = DISCS[S.discIdx], over = puttScale(d) ? 0 : overpower(power), wob = clamp((shake || 0) * .8, 0, 1); // only a shaky swing costs distance; the risk zone (90-100%) costs accuracy, never distance
   // execution errors: a clean, in-control throw flies as planned; overpowering or a shaky swing sprays it
-  const eK = ASSIST[assistLvl].errK, aimErr = gauss() * (.003 + over * .045 + wob * .025) * eK, bankErr = (gauss() * (over * .25 + wob * .12) + (Math.random() < over * .5 ? over * .3 : 0)) * eK;
+  const eK = assistLvl === 'hard' ? 1 : (1 - lastGrade.help) ** 2, aimErr = gauss() * (.003 + over * .045 + wob * .025) * eK, bankErr = (gauss() * (over * .25 + wob * .12) + (Math.random() < over * .5 ? over * .3 : 0)) * eK;
   // power x curve: the harder you throw a curved shot, the more violently an overpowered disc over-curves
   const curveAmp = over * Math.abs(bank) * (.6 + .4 * Math.random()) * eK;
   const intendedAim = aimOff; aimOff += aimErr * (1 + Math.abs(bank)); bank = clamp(bank + bankErr + Math.sign(bank) * curveAmp, -1, 1);
