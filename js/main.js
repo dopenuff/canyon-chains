@@ -4,7 +4,7 @@ function snap() { window.claude?.hot?.snapshot?.(() => ({ hole: S.hole, strokes:
 let assetsReady = false, pendingStart = null;
 manager.onProgress = (u, l, t) => { if (!assetsReady) $('play').textContent = `Loading scenery ${Math.round(l / t * 100)}%`; };
 manager.onLoad = () => { assetsReady = true; $('play').disabled = false; $('play').textContent = 'Play'; if (pendingStart) { const f = pendingStart; pendingStart = null; f(); } };
-let courseKey = 'forest', styleKey = 'real';
+let courseKey = 'horseshoe', styleKey = 'real'; // Castaway preview branch: begin with the test course selected
 function pickCourse(k, st) {
   if (k) courseKey = k; if (st) styleKey = st;
   const c = COURSES[courseKey], hole = c[styleKey] || c.real;
