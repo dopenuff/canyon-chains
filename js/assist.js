@@ -51,8 +51,13 @@ function assistedLaunch(power, rawBank, hMul, shake) {
   // (a 20 ft putt has about an 8 ft circle). The more accurate the disc, the smaller it is: putter 0.6x, mid 0.8x.
   const base = Dft >= 60 ? 25 + 25 * clamp((Dft - 60) / 340, 0, 1) : Math.max(3, 25 * Dft / 60), discK = [1, .8, .6][S.discIdx] ?? 1;
   const diam = base / FT * discK * A.circle * (1 + 1.5 * (1 - q)), R = diam / 2;
-  const side = clamp(bank, -1, 1) * .12 * D, ang = Math.random() * Math.PI * 2, off = R * Math.pow(Math.random(), 1 + 3 * q);
-  const Lx = S.lie.x + f.x * D + r.x * side + Math.cos(ang) * off, Lz = S.lie.z + f.z * D + r.z * side + Math.sin(ang) * off;
+  // Hooks (Daniel, Dec 21): harder to aim, so less accurate, but the general area stays predictable. The landing area
+  // keeps its center on the hook's spot (12% of the distance to the side for a full hook) and stretches with the hook:
+  // up to 1.9x wider sideways and 1.3x longer for a full hook. The payoff is the flight itself: it bends around
+  // what stands in front, to places a straight throw can't reach.
+  const hk = Math.abs(clamp(bank, -1, 1)), side = clamp(bank, -1, 1) * .12 * D, ang = Math.random() * Math.PI * 2, off = R * Math.pow(Math.random(), 1 + 3 * q);
+  const u = Math.cos(ang) * off * (1 + .3 * hk), v = Math.sin(ang) * off * (1 + .9 * hk);
+  const Lx = S.lie.x + f.x * (D + u) + r.x * (side + v), Lz = S.lie.z + f.z * (D + u) + r.z * (side + v);
   // aim the release (and fine-tune its speed) so the real flight lands on that spot
   let h = S.heading + comp, spK = 1;
   for (let k = 0; k < 5; k++) {
