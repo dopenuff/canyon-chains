@@ -70,7 +70,7 @@ function precisionRelease(T, x, y, pts) {
   meter.last = T.power; meter.shown = T.power; meter.hold = 3.5; // the meter appears only now, after the throw
   lastAim = 0; // the swing's slant is ignored: the disc leaves toward the crosshair
   const G = assistedLaunch(T.power, sh.bank, sh.hMul, shake0);
-  badge(G.q > .85 ? 'Great throw' : G.q > .65 ? 'Good throw' : G.q > .4 ? 'Loose throw' : 'Wild throw', '', G.q > .65 ? 'g' : G.q > .4 ? 'y' : 'r');
+  badge(G.bad ? 'No assist' : G.q > .85 ? 'Great throw' : G.q > .65 ? 'Good throw' : 'Loose throw', G.bad ? 'pure physics' : '', G.bad ? 'r' : G.q > .65 ? 'g' : 'y');
 }
 let lastAcc = null, lastAim = null, shot = null, shotFb = null;
 function row(k, v, cls) { return `<div class="r"><b>${k}</b><span class="${cls || ''}">${v}</span></div>`; }

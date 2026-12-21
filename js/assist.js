@@ -22,8 +22,9 @@ let lastGrade = { help: 0, q: 0 };
 // how good the throw was, 0..1. The power part comes from real physics: where this throw (its power AND its launch
 // angle from the crosshair) would really come down, compared with the hole. Aimed high with too much power it sails
 // long and the odds drop; aimed high with less power it climbs, falls sooner, and the odds come back.
+let lastPowerQ = 1;
 function throwQuality(D, Dt, shake, rawBank, power) {
-  const powerQ = clamp(1 - Math.abs(D - Dt) / Math.max(.2 * Dt, 6), 0, 1);
+  const powerQ = clamp(1 - Math.abs(D - Dt) / Math.max(.25 * Dt, 6), 0, 1); lastPowerQ = powerQ;
   const smoothQ = clamp(1 - (shake || 0) * 1.5, 0, 1);
   const lineQ = Math.abs(rawBank) < STRAIGHT_BEND ? 1 - Math.abs(rawBank) / STRAIGHT_BEND * .5 : 1;
   return clamp((.5 * powerQ + .3 * smoothQ + .2 * lineQ) * (1 - .6 * overpower(power)), 0, 1);
@@ -44,19 +45,26 @@ function assistedLaunch(power, rawBank, hMul, shake) {
   const Dt = Math.min(distToBasket(), power >= .99 ? D : carry(1, throwLA(1)).D);
   let q = throwQuality(D, Dt, shake, rawBank, power);
   // putting raises the odds a second way: a crosshair lined up right on the chains (within a few degrees)
-  if (distToBasket() < PUTT_RANGE) { let dA = headingTo(S.lie.x, S.lie.z) - S.heading; dA = Math.abs(Math.atan2(Math.sin(dA), Math.cos(dA))); q = clamp(q * .7 + .3 * clamp(1 - dA / (5 / 57.3), 0, 1), 0, 1); }
-  if (!A.circle) { lastGrade = { help: 0, q, D, Dt }; launch(power, 0, rawBank * CURVE_K, true, null, shake); return lastGrade; }
+  let badAim = false;
+  if (distToBasket() < PUTT_RANGE) { let dA = headingTo(S.lie.x, S.lie.z) - S.heading; dA = Math.abs(Math.atan2(Math.sin(dA), Math.cos(dA))); q = clamp(q * .7 + .3 * clamp(1 - dA / (5 / 57.3), 0, 1), 0, 1); badAim = dA > 8 / 57.3; }
+  // a bad throw gets no assist at all and flies on pure physics (Daniel): badly over- or underthrown or a bad
+  // trajectory (its real carry more than 25% off what's needed), a wild throw overall, or a putt aimed off the chains
+  const bad = lastPowerQ <= 0 || q < .3 || badAim;
+  if (!A.circle || bad) { lastGrade = { help: 0, q, D, Dt, bad }; launch(power, 0, rawBank * CURVE_K, true, null, shake); return lastGrade; }
   let comp = C0.c;
   // circle size: 25 ft across at 60 ft out, growing to 50 ft at 400 ft; closer than 60 ft it shrinks with the distance
-  // (a 20 ft putt has about an 8 ft circle). The more accurate the disc, the smaller it is: putter 0.6x, mid 0.8x.
-  const base = Dft >= 60 ? 25 + 25 * clamp((Dft - 60) / 340, 0, 1) : Math.max(3, 25 * Dft / 60), discK = [1, .8, .6][S.discIdx] ?? 1;
+  // (a 20 ft putt: 8 ft before the disc size). The more accurate the disc, the smaller it is: mid 0.75x, putter 0.5x (a 20 ft putt about 4 ft).
+  const base = Dft >= 60 ? 25 + 25 * clamp((Dft - 60) / 340, 0, 1) : Math.max(3, 25 * Dft / 60), discK = [1, .75, .5][S.discIdx] ?? 1;
   const diam = base / FT * discK * A.circle * (1 + 1.5 * (1 - q)), R = diam / 2;
-  // Hooks (Daniel, Dec 21): harder to aim, so less accurate, but the general area stays predictable. The landing area
-  // keeps its center on the hook's spot (12% of the distance to the side for a full hook) and stretches with the hook:
-  // up to 1.9x wider sideways and 1.3x longer for a full hook. The payoff is the flight itself: it bends around
-  // what stands in front, to places a straight throw can't reach.
-  const hk = Math.abs(clamp(bank, -1, 1)), side = clamp(bank, -1, 1) * .12 * D, ang = Math.random() * Math.PI * 2, off = R * Math.pow(Math.random(), 1 + 3 * q);
-  const u = Math.cos(ang) * off * (1 + .3 * hk), v = Math.sin(ang) * off * (1 + .9 * hk);
+  // Hooks (Daniel, Dec 21): harder to aim, so simply a larger circle (up to 1.8x for a full hook), still centered on
+  // the hook's predictable spot (set by physics, below). The payoff: the flight bends around obstacles.
+  // how far the hook really bends comes from physics (Daniel): released down the crosshair with only the disc's own
+  // fade taken out, where would it come down? A high, soft hook bends much more than a low, hard one. The landing
+  // spot keeps 40% of that bend, so it lands to the side of the crosshair by an amount that follows the physics.
+  let side = 0;
+  if (bank) { const c0 = curveComp(d, power, la, 0), P = predictPath(d, power, la, bankRad, S.heading + c0), e = P.pts[P.pts.length - 1], [x, z] = P.toW(e[0], e[2]); side = clamp(((x - S.lie.x) * r.x + (z - S.lie.z) * r.z) * .4, -.45 * D, .45 * D); }
+  const hk = Math.abs(clamp(bank, -1, 1)), ang = Math.random() * Math.PI * 2, off = R * Math.pow(Math.random(), 1 + 3 * q);
+  const u = Math.cos(ang) * off * (1 + .8 * hk), v = Math.sin(ang) * off * (1 + .8 * hk);
   const Lx = S.lie.x + f.x * (D + u) + r.x * (side + v), Lz = S.lie.z + f.z * (D + u) + r.z * (side + v);
   // aim the release (and fine-tune its speed) so the real flight lands on that spot
   let h = S.heading + comp, spK = 1;
