@@ -1,39 +1,39 @@
-/* Aim assist, landing marker and flight preview (Daniel, Dec 21: "the game has to assist somewhat", "a crosshairs
-   type way to show where I'm aiming"). Owner: Claude.
-   Easy / Normal: you aim with the camera only; the swing sets power, height and curve. A small wobble in the swing
-   is read as straight, and a curved throw is released so it still lands on the marker. Hard: the raw swing (its
-   angle steers the throw, no curve correction) for later, and for motion controls. */
-let assistLvl = 'easy'; // Daniel, Dec 21: default to the easier, arcade setting unless the player picks another
-try { assistLvl = localStorage.getItem('dgAssist2') || 'easy'; } catch (e) {}
-/* How sports games do it (PGA Tour 2K, EA PGA Tour, Mario Golf): every swing is graded. Inside a "perfect" window the
-   shot flies exactly as previewed; past it, the error grows with how far the swing missed. Easier settings widen the
-   window, and the easiest gives a clean shot almost every time. Here the grade comes from how straight the upswing
-   was, how smooth it was, and how clean the curve was. Nothing is pulled toward the basket: assist only forgives YOUR
-   mistakes, so a sloppy swing still goes where the sloppy swing sends it.
-   win = misses that still count as perfect; span = how far past the window the help fades out to nothing. */
+/* Throw rules and assist (Daniel, Dec 21). Owner: Claude.
+   - Pull back = power only. The forward swing = the shape of the throw: a straight-ish line flies straight-ish,
+     a small hook curves a little, a big hook curves a lot (curve grows in step with the bend). The slant of the
+     swing line is ignored: the disc always leaves toward the crosshair in the middle of the screen.
+   - A phone flick can't be read precisely, so assist is a RANDOM amount inside a range. Good factors (power close
+     to what the hole needs, a smooth swing, a straight-ish swing that really is straight) push the range up, so a
+     good throw usually does exactly what was meant. A poor throw gets little help and flies the way it was thrown.
+   - Assist only removes mistakes: wobble in a straight throw, shake, the disc's own late fade, and power that's a
+     little off the hole distance. It never steers toward the basket and never changes a hook you meant.
+   - Hard = no assist (raw), for realism and later for motion controls. */
 const ASSIST = {
-  easy: { dead: .45, win: 1, span: 3 },
-  normal: { dead: .3, win: .45, span: 1.2 },
-  hard: { dead: .06, win: 0, span: 0 }
+  easy: { lo: .25, hi: .95, label: 'Easy' },
+  normal: { lo: .1, hi: .7, label: 'Normal' },
+  hard: { lo: 0, hi: 0, label: 'Hard' }
 };
-let lastGrade = { help: 0, label: '' };
-// miss = 1 means a clearly crooked swing; returns how much of the mistake is forgiven (1 = all of it)
-function gradeThrow(rawAim, shake, rawBank) {
-  const A = ASSIST[assistLvl];
-  const wobble = Math.abs(rawBank) < A.dead ? Math.abs(rawBank) / Math.max(A.dead, .06) * .5 : 0; // a straight throw with a bend in it
-  const miss = Math.abs(rawAim) / .05 + (shake || 0) * 1.4 + wobble;
-  const help = !A.span ? 0 : miss <= A.win ? 1 : clamp(1 - (miss - A.win) / A.span, 0, 1);
-  const label = miss <= .35 ? 'Perfect release' : miss <= A.win ? 'Clean release' : help > .4 ? 'Slightly off' : 'Off line';
-  return lastGrade = { help, miss, label };
+const STRAIGHT_BEND = .12; // a swing bend this small (12% of a full hook) is read as "meant to be straight"
+let assistLvl = 'easy'; // default to the easier setting unless the player picks another
+try { assistLvl = localStorage.getItem('dgAssist3') || 'easy'; } catch (e) {}
+if (!ASSIST[assistLvl]) assistLvl = 'easy';
+function setAssist(l) { assistLvl = l; try { localStorage.setItem('dgAssist3', l); } catch (e) {} $('assist').textContent = `Assist: ${ASSIST[l].label}`; }
+let lastGrade = { help: 0, q: 0 };
+// quality of the throw, 0..1, from the factors; then the assist is drawn at random inside the level's range around it
+function rollAssist(power, shake, rawBank) {
+  const A = ASSIST[assistLvl], tp = Math.min(1, targetPower());
+  const powerQ = clamp(1 - Math.abs(power - tp) / .3, 0, 1);                  // 30% off the needed power = no credit
+  const smoothQ = clamp(1 - (shake || 0) * 1.5, 0, 1);
+  const straight = Math.abs(rawBank) < STRAIGHT_BEND, lineQ = straight ? 1 - Math.abs(rawBank) / STRAIGHT_BEND * .5 : 1;
+  const q = clamp(.45 * powerQ + .35 * smoothQ + .2 * lineQ, 0, 1);
+  const roll = clamp(q + (Math.random() - .5) * .4, 0, 1);                     // +-20% of the range at random
+  const help = A.lo + (A.hi - A.lo) * roll;
+  const label = q > .85 ? 'Great throw' : q > .65 ? 'Good throw' : q > .4 ? 'Loose throw' : 'Wild throw';
+  return lastGrade = { help, q, powerQ, smoothQ, straight, tp, label };
 }
-function setAssist(l) { assistLvl = l; try { localStorage.setItem('dgAssist2', l); } catch (e) {} $('assist').textContent = 'Assist: ' + l[0].toUpperCase() + l.slice(1); }
-// curve after the dead zone: small wobbles are straight, the rest is rescaled to the full range
-function assistBank(raw) {
-  const A = ASSIST[assistLvl]; if (Math.abs(raw) < A.dead) return 0;
-  return assistLvl === 'hard' ? raw : Math.sign(raw) * (Math.abs(raw) - A.dead) / (1 - A.dead);
-}
-// what's left of the swing's mistakes after the grade: help 1 = the clean intended throw, 0 = the raw swing
-function assistMix(raw, clean, help) { return clean + (raw - clean) * (1 - help) * (1 - help); } // eased: a near-miss keeps only a small part of its error
+// the throw you meant: a straight-ish bend is straight; anything bigger is your curve, as swung
+function intendedBank(raw) { return Math.abs(raw) < STRAIGHT_BEND ? 0 : raw; }
+function assistMix(raw, meant, help) { return meant + (raw - meant) * (1 - help); }
 // fly a throw on flat ground in a sim and return the path (x forward, z to the right) until it falls to dh
 const SIM3 = { v: new THREE.Vector3(), n: new THREE.Vector3(), bank: 0, bank0: 0 }, SIMD3 = new THREE.Vector3(1, 0, 0);
 function simPath(d, power, laDeg, bankRad, dhAt) {
@@ -55,7 +55,6 @@ function predictPath(d, power, laDeg, bankRad, h) {
 // Easy and Normal: the release direction that makes the throw land on the aim line, whatever its curve or fade
 // (a few corrections, since the ground under a shifted line can be higher or lower). Hard: none.
 function curveComp(d, power, laDeg, bankRad) {
-  if (assistLvl === 'hard') return 0;
   let comp = 0;
   for (let k = 0; k < 3; k++) {
     const P = predictPath(d, power, laDeg, bankRad, S.heading + comp), e = P.pts[P.pts.length - 1];
@@ -66,45 +65,10 @@ function curveComp(d, power, laDeg, bankRad) {
   }
   return clamp(comp, -1.2, 1.2);
 }
-// what the throw would be right now, from the finger on the screen (or the meter's target before you touch)
-function liveThrow() {
-  const d = DISCS[S.discIdx];
-  let power = touch ? (ctrlMode === 'precision' ? touch.power : meter.live) : Math.min(1, targetPower());
-  let bank = 0, hMul = null;
-  if (touch && ctrlMode === 'precision' && touch.phase === 'flick' && touch.lowI != null) {
-    const st = touch.pts.slice(touch.lowI); if (st.length > 2) { const sh = swingShape(st); bank = assistBank(sh.bank); hMul = sh.hMul; }
-  }
-  if (!(power > .02)) power = .02;
-  return { d, power, bank, la: clamp(launchAngle(power, hMul), -12, 75) };
-}
-/* ---------- the marker and the dotted preview ---------- */
-const aimRing = new THREE.Mesh(new THREE.RingGeometry(.72, 1, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#ffd23f', transparent: true, opacity: .95, depthWrite: false, depthTest: false, toneMapped: false, fog: false }));
-const aimDot = new THREE.Mesh(new THREE.CircleGeometry(.2, 20).rotateX(-Math.PI / 2), aimRing.material);
-aimRing.renderOrder = aimDot.renderOrder = 9; scene.add(aimRing, aimDot);
-const pathDots = [];
-{ const m = new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: .9, depthWrite: false, depthTest: false, toneMapped: false, fog: false });
-  for (let i = 0; i < 34; i++) { const s = new THREE.Mesh(new THREE.SphereGeometry(1, 8, 6), m); s.renderOrder = 8; scene.add(s); pathDots.push(s); } }
-let aimKey = '', aimFrame = 0;
-function updateAimMarker(clock) {
-  const show = mode === 'aim';
-  aimRing.visible = aimDot.visible = show; if (!show) { pathDots.forEach(s => s.visible = false); return; }
-  if ((aimFrame++ & 1) === 0) {
-    const L = liveThrow(), bankRad = bankAngle(L.bank), comp = curveComp(L.d, L.power, L.la, bankRad);
-    const key = [L.power.toFixed(3), L.bank.toFixed(2), L.la.toFixed(1), S.heading.toFixed(3), S.lie.x.toFixed(1), S.lie.z.toFixed(1), S.discIdx, S.nose, assistLvl].join();
-    if (key !== aimKey) {
-      aimKey = key;
-      const P = predictPath(L.d, L.power, L.la, bankRad, S.heading + comp), pts = P.pts, toW = P.toW, y0 = P.y0;
-      const e = pts[pts.length - 1], [lx, lz] = toW(e[0], e[2]);
-      aimRing.position.set(lx, hAt(lx, lz) + .08, lz); aimDot.position.copy(aimRing.position);
-      const step = Math.max(1, Math.floor(pts.length / pathDots.length));
-      pathDots.forEach((s, i) => {
-        const p = pts[i * step + 2]; s.visible = !!p && i * step + 2 < pts.length - 1;
-        if (p) { const [wx, wz] = toW(p[0], p[2]); s.position.set(wx, y0 + p[1], wz); }
-      });
-    }
-  }
-  // keep the marker and the dots the same size on screen, however far away they are
-  const dc = camera.position.distanceTo(aimRing.position), k = Math.max(1.2, dc * .042) * (1 + .12 * Math.sin(clock * 5));
-  aimRing.scale.set(k, 1, k); aimDot.scale.set(k, 1, k);
-  pathDots.forEach(s => { if (s.visible) s.scale.setScalar(Math.max(.07, camera.position.distanceTo(s.position) * .0045)); });
-}
+// the disc's own late fade is taken out (Easy and Normal), so a straight throw lands on the crosshair line and a hook
+// lands to the side of it by the amount it was drawn. Hard keeps the real fade.
+function fadeComp(d, power, laDeg) { return assistLvl === 'hard' ? 0 : curveComp(d, power, laDeg, 0); }
+// swing bend -> release tilt: in step with the drawing, so a full hook lands about 30% of the throw to the side
+// and a small hook about a tenth (measured on flat ground; a high tee adds hang time, so curves grow there, as in real life)
+const CURVE_K = .2;
+function updateAimMarker() { const x = $('xhair'); if (x) x.hidden = mode !== 'aim'; }

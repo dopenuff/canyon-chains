@@ -65,16 +65,17 @@ function precisionRelease(T, x, y, pts) {
     $('hint').textContent = T.power < .03 ? 'Pull down first' : 'Swing up farther';
     return;
   }
-  const sh = swingShape(st), shake0 = swingShake(st), G = gradeThrow(sh.aim, shake0, sh.bank);
-  const bank = assistMix(sh.bank, assistBank(sh.bank), G.help);
+  const sh = swingShape(st), shake0 = swingShake(st), G = rollAssist(T.power, shake0, sh.bank);
+  const bank = assistMix(sh.bank, intendedBank(sh.bank), G.help);
   lastPath = { pts: st, ok: true }; padFade = 1;
   meter.last = T.power; meter.shown = T.power; meter.hold = 2.5;
-  const shake = shake0 * (1 - G.help) * (1 - G.help);
-  const aim = assistMix(sh.aim, 0, G.help), la = clamp(launchAngle(T.power, sh.hMul), -12, 75);
-  lastAim = aim;
-  // the preview's curve correction is the throw you meant; what the grade didn't forgive is added on top
-  launch(T.power, aim + curveComp(DISCS[S.discIdx], T.power, la, bankAngle(assistBank(sh.bank))), bank, true, sh.hMul, shake);
-  if (assistLvl !== 'hard') badge(G.label, G.help < 1 ? `assist ${Math.round(G.help * 100)}%` : '', G.miss <= ASSIST[assistLvl].win ? 'g' : G.help > .4 ? 'y' : 'r');
+  const shake = shake0 * (1 - G.help);
+  // power a little off the hole distance is pulled toward it by the assist amount (only when it's close)
+  const power = G.powerQ > 0 ? assistMix(T.power, Math.min(T.power + .3, Math.max(T.power - .3, G.tp)), G.help * G.powerQ) : T.power;
+  const la = clamp(launchAngle(power, sh.hMul), -12, 75);
+  lastAim = 0; // the swing's slant is ignored: the disc leaves toward the crosshair
+  launch(power, fadeComp(DISCS[S.discIdx], power, la), bank * CURVE_K, true, sh.hMul, shake);
+  if (assistLvl !== 'hard') badge(G.label, `assist ${Math.round(G.help * 100)}%`, G.q > .65 ? 'g' : G.q > .4 ? 'y' : 'r');
 }
 let lastAcc = null, lastAim = null, shot = null, shotFb = null;
 function row(k, v, cls) { return `<div class="r"><b>${k}</b><span class="${cls || ''}">${v}</span></div>`; }
@@ -178,7 +179,7 @@ function drawTilt(T) {
     [[0, .18, 'rgba(120,180,255,.5)', 'LOW'], [.18, .42, 'rgba(255,255,255,.35)', 'NORMAL'], [.42, .9, 'rgba(255,150,90,.5)', 'HIGH']].forEach(([a, b, c, t]) => { px.strokeStyle = c; px.beginPath(); px.moveTo(T.lowX - 14, T.low - a * hz); px.lineTo(T.lowX - 14, Math.max(4, T.low - b * hz)); px.stroke(); px.save(); px.font = '700 10px Rubik, system-ui, sans-serif'; px.fillStyle = 'rgba(255,255,255,.8)'; px.textAlign = 'right'; const yy = T.low - (a + Math.min(b, (T.low - 10) / hz)) / 2 * hz; if (yy > 10) px.fillText(t, T.lowX - 20, yy + 3); px.restore(); });
     px.strokeStyle = 'rgba(255,255,255,.55)'; px.lineWidth = 2; px.beginPath(); px.moveTo(T.lowX, T.low); px.lineTo(T.lowX, T.low - 170); px.stroke();
     px.strokeStyle = '#ffd23f'; px.lineWidth = 5; px.lineCap = px.lineJoin = 'round'; px.beginPath(); px.moveTo(st[0].x, st[0].y); for (const p of st) px.lineTo(p.x, p.y); px.stroke();
-    if (st.length > 2) { const sh = swingShape(st), deg = Math.round(sh.aim * 57.3); px.fillText(`${sh.hLbl} · ${deg === 0 ? 'straight' : Math.abs(deg) + '° ' + (deg > 0 ? 'right' : 'left')} · ${Math.abs(sh.bank) < .06 ? 'no curve' : 'curve ' + (sh.bank > 0 ? 'right ' : 'left ') + Math.round(Math.abs(sh.bank) * 100) + '%'}`, T.lowX, T.low - 180); liveShot(T, sh); }
+    if (st.length > 2) { const sh = swingShape(st), b = Math.abs(sh.bank); px.fillText(`${sh.hLbl} · ${b < STRAIGHT_BEND ? 'straight' : (b < .45 ? 'small ' : b < .8 ? '' : 'big ') + (sh.bank > 0 ? 'curve right' : 'curve left')}`, T.lowX, T.low - 180); liveShot(T, sh); }
   } else { px.fillText(T.power < .03 ? 'Pull down for power' : `Power ${Math.round(T.power * 100)}% · now swing up`, T.x0, T.y0 - 30); liveShot(T, null); }
   px.fillStyle = DISCS[S.discIdx].color; px.strokeStyle = '#fff'; px.lineWidth = 3; px.shadowBlur = 0;
   px.beginPath(); px.arc(last.x, last.y, 20, 0, 7); px.fill(); px.stroke();
@@ -230,10 +231,10 @@ function analyze(pts) {
   // curve from bulge
   let dev = 0;
   for (const p of st) { const c = (cx * (p.y - S0.y) - cy * (p.x - S0.x)) / len; if (Math.abs(c) > Math.abs(dev)) dev = c; }
-  const rawBank = clamp(-dev / len * 3.2, -1, 1), G = gradeThrow(aimOff * .3, 0, rawBank);
-  const bank = assistMix(rawBank, assistBank(rawBank), G.help), aim = assistMix(aimOff, 0, G.help), la = clamp(launchAngle(power, null), -12, 75);
+  const rawBank = clamp(-dev / len * 3.2, -1, 1), G = rollAssist(power, 0, rawBank);
+  const bank = assistMix(rawBank, intendedBank(rawBank), G.help), la = clamp(launchAngle(power, null), -12, 75);
   lastPath = { pts: st, ok: true }; padFade = 1;
-  launch(power, aim + curveComp(DISCS[S.discIdx], power, la, bankAngle(assistBank(rawBank))), bank, true);
+  launch(power, fadeComp(DISCS[S.discIdx], power, la), bank * CURVE_K, true);
 }
 
 function drawPad() {
