@@ -59,30 +59,66 @@ const HS_FANT = Object.assign({}, HS_BASE, {
   forest: { n: 260, scale: .75, palette: ['#3f8a2c', '#56a034', '#2f7a3a'] }
 });
 
-// G01 isolated geometry prototype: 450 ft horizontal, 55 ft drop, 90 ft green.
-// Existing canyon shape is remapped; no changes to the shared controls or physics.
+const HS_REAL_ORIGINAL = Object.assign({}, HS_REAL);
+
+// Castaway, Nevada-inspired canyon test. 450 ft horizontal, 185 ft drop, 90 ft target.
+// Deliberately asymmetrical canyon walls; mineral bedding is a surface treatment,
+// not regularly quantized terrain steps. Shared flight/controls remain untouched.
 {
   const k = (450 / FT) / Math.hypot(4,231.6);
-  const greenR = 45 / FT;
-  const cx = -4*k, cz = -127*k;
-  const base = hsHeight(cx/k,cz/k,false);
-  const teeBase = hsHeight(0,104.6,false);
-  const sy = (55/FT)/(teeBase-base);
-  HS_REAL.tee = [0,104.6*k];
+  const cx = -4*k, cz = -127*k, tz = 104.6*k;
+  const greenR = 45 / FT, greenY = 8, drop = 185 / FT, teeY = greenY + drop;
+  const n = (x,z,f,seed,o=3) => fbm3(x*f,seed,z*f,o);
+  HS_REAL.tee = [0,tz];
   HS_REAL.basket = [cx,cz];
   HS_REAL.line = [HS_REAL.tee,HS_REAL.basket];
-  HS_REAL.island = [cx,cz,greenR,base*sy-1];
-  HS_REAL.pitch0 = -Math.atan2(55,450);
+  HS_REAL.island = [cx,cz,greenR,greenY-1.1];
+  HS_REAL.pitch0 = -Math.atan2(drop,450/FT);
+  HS_REAL.bounds = [-185,185,-245,150];
+  HS_REAL.center = [0,-59];
   HS_REAL.hf = (x,z) => {
-    const d = Math.hypot(x-cx,z-cz);
-    const ox=x/k, oz=z/k;
-    const h=hsHeight(ox,oz,false)*sy;
-    // Preserve a broad flat target; taper into the surrounding river.
-    const top=base*sy;
-    const blend=1-sst(greenR,greenR+5,d);
-    return lerp(h,top,blend);
+    const broad=n(x,z,.018,13), detail=n(x,z,.095,7), grit=n(x,z,.22,3,2);
+    // An asymmetric river corridor, open toward the distant desert.
+    const xbend = 12*Math.sin((z+35)*.018) + 9*Math.sin(z*.009);
+    const lx = x-xbend;
+    const nearEdge = tz-5 + 7*Math.sin(x*.042) + 4.5*Math.sin(x*.115) + 9*broad;
+    const farEdge = cz-58 + 17*Math.sin(x*.025) + 9*Math.sin(x*.064) + 14*broad;
+    const shelf = -3.6 + detail*.65;
+    // Vertical-ish gullied rock walls with natural buttresses and sloping talus.
+    const nearF = sst(nearEdge-17+detail*3,nearEdge+2,z);
+    const farF = 1-sst(farEdge-14,farEdge+11+detail*4,z);
+    const leftF = 1-sst(-109,-79,lx+14*broad+4*detail);
+    const rightF = sst(84,118,lx+17*broad+5*detail);
+    const nearTop = teeY + 10*broad + 2.7*detail + 1.2*grit;
+    const farTop = 26 + 20*broad + 9*detail + 5*Math.sin(x*.026);
+    const sideTop = 49 + 27*broad + 8*detail + 4*Math.sin(z*.075);
+    const nearRock = lerp(shelf,nearTop,nearF);
+    const farRock = lerp(shelf,farTop,farF);
+    const sides = lerp(shelf,sideTop,Math.max(leftF,rightF));
+    let h = Math.max(nearRock,farRock,sides);
+    // Keep the visible river open beyond the course and prevent an endless high plateau.
+    const dFar = Math.hypot(x,z+55);
+    const distant = 11 + n(x,z,.005,41,4)*18 + n(x,z,.018,10)*5;
+    h = lerp(h,distant,sst(220,500,dFar));
+    // Island: a flat safe landing surface, with a rough rock skirt sloping into the river.
+    const dx=x-cx,dz=z-cz,d=Math.hypot(dx,dz),a=Math.atan2(dz,dx);
+    const rim = greenR + 1.8 + 1.3*Math.sin(a*5+.6) + 1.1*Math.sin(a*9) + detail*1.1;
+    const islandF = 1-sst(Math.max(greenR,rim),rim+7.5,d);
+    h = Math.max(h,lerp(shelf,greenY+detail*.4+grit*.2,islandF));
+    if (d < greenR+1.4) h = lerp(h,greenY,1-sst(greenR,greenR+1.4,d));
+    // A naturally uneven sandstone ledge, level immediately below the player's feet.
+    const td = Math.hypot(x,z-tz);
+    h = lerp(h,teeY,1-sst(2.2,5.5,td));
+    return h;
   };
   HS_REAL.name = 'Castaway';
-  HS_REAL.tip = '450 ft downhill ace prototype. Wind is not yet enabled.';
+  HS_REAL.tip = 'Nevada canyon test · 450 ft across, 185 ft downhill. Land on the island or re-tee.';
+  HS_REAL.panorama = 'a/castaway-panorama.jpg';
+  HS_REAL.strata = 1;
+  HS_REAL.fog = ['#c5b6a2',.00115];
+  HS_REAL.fogSun = '#f2c69c';
+  HS_REAL.sunCol = '#ffdab0';
+  HS_REAL.pal = {moss:.025};
+  HS_REAL.tint = {rock:[1.52,.92,.68],ground:[1.25,1.02,.81],dry:.94,water:'#27827f'};
   HS_REAL.forest = {n:0,scale:.45,palette:['#5d6b34']};
 }

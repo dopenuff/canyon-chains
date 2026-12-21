@@ -66,7 +66,7 @@ const TU = {
   tRockD: { value: tex('a/rock_face_03_diff.jpg') }, tRockN: { value: tex('a/rock_face_03_nor.jpg') },
   tMossD: { value: tex('a/mossy_rock_diff.jpg') }, tGrassD: { value: tex('a/leafy_grass_diff.jpg') }, tGrassN: { value: tex('a/leafy_grass_nor.jpg') },
   tDirtD: { value: tex('a/forest_ground_04_diff.jpg') }, tBedD: { value: tex('a/river_small_rocks_diff.jpg') },
-  uRockT: { value: new THREE.Vector3(1, 1, 1) }, uGroundT: { value: new THREE.Vector3(1, 1, 1) }, uDry: { value: 0 }
+  uRockT: { value: new THREE.Vector3(1, 1, 1) }, uGroundT: { value: new THREE.Vector3(1, 1, 1) }, uDry: { value: 0 }, uStrata: { value: 0 }
 };
 function landMaterial() {
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .92, metalness: 0, envMapIntensity: .6 });
@@ -83,7 +83,7 @@ vec3 wn_=objectNormal;
 wn_=mat3(instanceMatrix)*wn_;
 #endif
 vWNrm=normalize(mat3(modelMatrix)*wn_);`);
-    sh.fragmentShader = `uniform sampler2D tDet,tRockD,tRockN,tMossD,tGrassD,tGrassN,tDirtD,tBedD;uniform float uWl,uMoss,uCaveTop,uDry;uniform vec4 uCave,uSkyL;uniform vec3 uRockT,uGroundT;
+    sh.fragmentShader = `uniform sampler2D tDet,tRockD,tRockN,tMossD,tGrassD,tGrassN,tDirtD,tBedD;uniform float uWl,uMoss,uCaveTop,uDry,uStrata;uniform vec4 uCave,uSkyL;uniform vec3 uRockT,uGroundT;
 varying vec3 vWPos;varying vec3 vWNrm;
 vec3 dec_(vec4 c){return pow(c.rgb,vec3(2.2));}\n` + sh.fragmentShader
       .replace('#include <map_fragment>', `vec3 N_=normalize(vWNrm);vec3 P_=vWPos;
@@ -101,6 +101,11 @@ ground_=mix(ground_,mix(dt_,rk_,.5)*uGroundT,uDry*(.75+.25*macro_));rk_*=uRockT;
 float rockW_=smoothstep(.32,.58,slope_+(rk_.r-.2)*.5);
 float mossW_=uMoss*smoothstep(.85,.45,slope_)*smoothstep(.35,.65,mac2_+.2);
 vec3 rock_=mix(rk_,ms_,mossW_);
+// Soft dark and pale sediment layers, varied by lateral erosion. No stair-step mesh.
+float layerY_=P_.y+sin(P_.x*.031+P_.z*.018)*1.8+(macro_-.5)*2.2;
+float bedding_=sin(layerY_*.88+mac2_*.65)*.55+sin(layerY_*2.3)*.25+sin(layerY_*.27)*.2;
+vec3 mineral_=mix(vec3(.63,.53,.46),vec3(1.19,1.13,1.04),smoothstep(-.85,.85,bedding_));
+rock_*=mix(vec3(1.),mineral_,uStrata*.72);
 vec3 col_=mix(ground_,rock_,rockW_);
 float wet_=1.-smoothstep(uWl+.3,uWl+1.8,P_.y);
 col_=mix(col_,bd_*.85,wet_*.9);

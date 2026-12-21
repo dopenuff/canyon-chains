@@ -48,6 +48,12 @@ function tex(url, srgb) { const t = TL.load(url); t.wrapS = t.wrapT = THREE.Repe
 const SUN0 = new THREE.Vector3(.752, .368, -.547), SKY_ROT = Math.atan2(SUN0.z, SUN0.x) - (-2.05);
 const skyTex = TL.load('a/sky.jpg', () => buildEnv());
 skyTex.encoding = THREE.sRGBEncoding;
+// Castaway-only photorealistic original panorama: a sky sphere, not collision geometry.
+const castawayPanorama = TL.load('a/castaway-panorama.jpg');
+castawayPanorama.encoding = THREE.sRGBEncoding;
+castawayPanorama.offset.y = -.035;
+castawayPanorama.minFilter = THREE.LinearFilter;
+castawayPanorama.generateMipmaps = false;
 const skyMat = new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.BackSide, fog: false, depthWrite: false, toneMapped: false });
 const sky = new THREE.Mesh(new THREE.SphereGeometry(2500, 64, 32), skyMat);
 sky.rotation.y = SKY_ROT; sky.frustumCulled = false; sky.renderOrder = -1; scene.add(sky);
@@ -59,6 +65,10 @@ function buildEnv() {
   envRT = pmrem.fromScene(sc, .03, .1, 200); scene.environment = envRT.texture;
 }
 function setAtmosphere(Hd) {
+  skyMat.map = Hd.panorama ? castawayPanorama : skyTex;
+  sky.rotation.y = Hd.panorama ? 0.12 : SKY_ROT;
+  skyMat.needsUpdate = true;
+  TU.uStrata.value = Hd.strata || 0;
   SUN_DIR.copy(SUN0).applyAxisAngle(new THREE.Vector3(0, 1, 0), SKY_ROT).normalize();
   scene.fog.color.copy(C(Hd.fog[0])); scene.fog.density = Hd.fog[1];
   fogUniforms.uFogSun.value.copy(C(Hd.fogSun)); fogUniforms.uSunDir.value.copy(SUN_DIR);
