@@ -1,0 +1,49 @@
+name: Visual verification
+on:
+  push:
+    branches: [chatgpt/horseshoe-distance-test]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  screenshot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-save playwright && npx playwright install --with-deps chromium
+      - run: python3 -m http.server 8765 > /tmp/game-server.log 2>&1 &
+      - name: Render actual game
+        run: |
+          mkdir -p visual-check
+          node <<'JS'
+          const {chromium}=require('playwright');
+          (async()=>{
+            const browser=await chromium.launch({args:['--enable-webgl','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+            const page=await browser.newPage({viewport:{width:956,height:440},deviceScaleFactor:1,hasTouch:true});
+            page.on('pageerror',e=>console.log('PAGE ERROR',e.message));
+            page.on('requestfailed',r=>console.log('REQUEST FAILED',r.url()));
+            try {
+              await page.goto('http://localhost:8765',{waitUntil:'load',timeout:90000});
+              await page.waitForFunction(()=>typeof pickCourse==='function' && !document.querySelector('#play').disabled,{timeout:90000});
+              await page.evaluate(()=>pickCourse('horseshoe','real'));
+              await page.locator('#play').click();
+              await page.waitForFunction(()=>document.querySelector('#intro').hidden);
+              await page.waitForTimeout(2500);
+              await page.screenshot({path:'visual-check/tee.png'});
+              console.log('HUD',await page.locator('#hole').innerText());
+              await page.mouse.move(480,90); await page.mouse.down(); await page.mouse.move(620,90,{steps:12}); await page.mouse.up();
+              await page.waitForTimeout(700);
+              await page.screenshot({path:'visual-check/look.png'});
+            } catch(e) { await page.screenshot({path:'visual-check/error.png'}); throw e; }
+            finally {await browser.close();}
+          })().catch(e=>{console.error(e);process.exit(1)});
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: game-screenshots
+          path: visual-check/
