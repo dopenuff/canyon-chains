@@ -9,35 +9,60 @@
      little off the hole distance. It never steers toward the basket and never changes a hook you meant.
    - Hard = no assist (raw), for realism and later for motion controls. */
 const ASSIST = {
-  easy: { lo: .25, hi: .95, label: 'Easy' },
-  normal: { lo: .1, hi: .7, label: 'Normal' },
-  hard: { lo: 0, hi: 0, label: 'Hard' }
+  easy: { circle: 1, label: 'Easy' },
+  normal: { circle: 1.6, label: 'Normal' },
+  hard: { circle: 0, label: 'Hard' }
 };
-const STRAIGHT_BEND = .12; // a swing bend this small (12% of a full hook) is read as "meant to be straight"
+const STRAIGHT_BEND = .12; // a swing bend this small is read as "meant to be straight"
 let assistLvl = 'easy'; // default to the easier setting unless the player picks another
 try { assistLvl = localStorage.getItem('dgAssist3') || 'easy'; } catch (e) {}
 if (!ASSIST[assistLvl]) assistLvl = 'easy';
 function setAssist(l) { assistLvl = l; try { localStorage.setItem('dgAssist3', l); } catch (e) {} $('assist').textContent = `Assist: ${ASSIST[l].label}`; }
 let lastGrade = { help: 0, q: 0 };
-// quality of the throw, 0..1, from the factors; then the assist is drawn at random inside the level's range around it
-function rollAssist(power, shake, rawBank) {
-  const A = ASSIST[assistLvl], tp = Math.min(1, targetPower());
-  const powerQ = clamp(1 - Math.abs(power - tp) / .3, 0, 1);                  // 30% off the needed power = no credit
+// how good the throw was, 0..1: power that matches what the hole needs (the "wisdom"), a smooth swing, a clean line
+function throwQuality(power, shake, rawBank) {
+  const tp = Math.min(1, targetPower());
+  const powerQ = clamp(1 - Math.abs(power - tp) / .25, 0, 1);
   const smoothQ = clamp(1 - (shake || 0) * 1.5, 0, 1);
-  const straight = Math.abs(rawBank) < STRAIGHT_BEND, lineQ = straight ? 1 - Math.abs(rawBank) / STRAIGHT_BEND * .5 : 1;
-  const q = clamp(.45 * powerQ + .35 * smoothQ + .2 * lineQ, 0, 1);
-  const roll = clamp(q + (Math.random() - .5) * .4, 0, 1);                     // +-20% of the range at random
-  const help = A.lo + (A.hi - A.lo) * roll;
-  const label = q > .85 ? 'Great throw' : q > .65 ? 'Good throw' : q > .4 ? 'Loose throw' : 'Wild throw';
-  return lastGrade = { help, q, powerQ, smoothQ, straight, tp, label };
+  const lineQ = Math.abs(rawBank) < STRAIGHT_BEND ? 1 - Math.abs(rawBank) / STRAIGHT_BEND * .5 : 1;
+  return clamp((.5 * powerQ + .3 * smoothQ + .2 * lineQ) * (1 - .6 * overpower(power)), 0, 1);
 }
-// the throw you meant: a straight-ish bend is straight; anything bigger is your curve, as swung
 function intendedBank(raw) { return Math.abs(raw) < STRAIGHT_BEND ? 0 : raw; }
-function assistMix(raw, meant, help) { return meant + (raw - meant) * (1 - help); }
+/* The assist (Easy, Normal): an imaginary circle sits where the crosshair points, at the distance this throw
+   carries. It is 25 ft across for short throws up to 50 ft at 400 ft and more, and grows for a poorer throw.
+   Where the disc lands inside it is random: a good throw lands near the center, a poor one anywhere in it.
+   A hook still flies as a hook, but it lands only slightly to the side of the crosshair (12% of the distance for a
+   full hook), so turning the view is how you bend it around something. Hard: no circle, the raw throw. */
+function assistedLaunch(power, rawBank, hMul, shake) {
+  const d = DISCS[S.discIdx], bank = intendedBank(rawBank), bankRad = bankAngle(bank * CURVE_K), la = throwLA(power, hMul);
+  const A = ASSIST[assistLvl], q = throwQuality(power, shake, rawBank);
+  if (!A.circle) { lastGrade = { help: 0, q }; launch(power, 0, rawBank * CURVE_K, true, hMul, shake); return lastGrade; }
+  // where this throw would land if it went down the crosshair line (its own distance, the real ground)
+  const f = fwd(S.heading), r = { x: -f.z, z: f.x };
+  let comp = curveComp(d, power, la, bankRad);
+  const P0 = predictPath(d, power, la, bankRad, S.heading + comp), e0 = P0.pts[P0.pts.length - 1], [x0, z0] = P0.toW(e0[0], e0[2]);
+  const D = Math.max(1, (x0 - S.lie.x) * f.x + (z0 - S.lie.z) * f.z), Dft = D * FT;
+  const diam = (25 + 25 * clamp((Dft - 60) / 340, 0, 1)) / FT * A.circle * (1 + 1.5 * (1 - q)), R = diam / 2;
+  const side = clamp(bank, -1, 1) * .12 * D, ang = Math.random() * Math.PI * 2, off = R * Math.pow(Math.random(), 1 + 3 * q);
+  const Lx = S.lie.x + f.x * D + r.x * side + Math.cos(ang) * off, Lz = S.lie.z + f.z * D + r.z * side + Math.sin(ang) * off;
+  // aim the release (and fine-tune its speed) so the real flight lands on that spot
+  let h = S.heading + comp, spK = 1;
+  for (let k = 0; k < 5; k++) {
+    const P = predictPath(d, power, la, bankRad, h, spK), e = P.pts[P.pts.length - 1], [lx, lz] = P.toW(e[0], e[2]);
+    const want = Math.atan2(Lx - S.lie.x, -(Lz - S.lie.z)), got = Math.atan2(lx - S.lie.x, -(lz - S.lie.z));
+    let dA = want - got; dA = Math.atan2(Math.sin(dA), Math.cos(dA)); h += dA;
+    const wantD = Math.hypot(Lx - S.lie.x, Lz - S.lie.z), gotD = Math.hypot(lx - S.lie.x, lz - S.lie.z);
+    if (gotD > 1) spK = clamp(spK * Math.pow(wantD / gotD, .8), .75, 1.3);
+    if (Math.abs(dA) < .002 && Math.abs(wantD - gotD) < .5) break;
+  }
+  lastGrade = { help: 1, q, R, off };
+  LAUNCH_SPK = spK; launch(power, h - S.heading, bank * CURVE_K, true, hMul, 0); LAUNCH_SPK = 1;
+  return lastGrade;
+}
 // fly a throw on flat ground in a sim and return the path (x forward, z to the right) until it falls to dh
 const SIM3 = { v: new THREE.Vector3(), n: new THREE.Vector3(), bank: 0, bank0: 0 }, SIMD3 = new THREE.Vector3(1, 0, 0);
-function simPath(d, power, laDeg, bankRad, dhAt) {
-  const F = SIM3; discStart(F, SIMD3, discSpeed(d, power), laDeg, bankRad, S.nose); const pts = []; let x = .4, y = 1.15, z = 0;
+function simPath(d, power, laDeg, bankRad, dhAt, spK) {
+  const F = SIM3; discStart(F, SIMD3, discSpeed(d, power) * (spK || 1), laDeg, bankRad, S.nose); const pts = []; let x = .4, y = 1.15, z = 0;
   for (let i = 0; i < 2400; i++) {
     airStep(F, d, 1); x += F.v.x * DT; y += F.v.y * DT; z += F.v.z * DT;
     if (i % 6 === 0) pts.push([x, y, z]);
@@ -46,10 +71,10 @@ function simPath(d, power, laDeg, bankRad, dhAt) {
   pts.push([x, y, z]); return pts;
 }
 // fly the throw over the real ground from the current lie, released at heading h
-function predictPath(d, power, laDeg, bankRad, h) {
+function predictPath(d, power, laDeg, bankRad, h, spK) {
   const f = fwd(h), r = new THREE.Vector3(-f.z, 0, f.x), y0 = S.lie.y;
   const toW = (x, z) => [S.lie.x + f.x * x + r.x * z, S.lie.z + f.z * x + r.z * z];
-  const pts = simPath(d, power, laDeg, bankRad, (x, z) => { const [wx, wz] = toW(x, z); return hAt(wx, wz) - y0; });
+  const pts = simPath(d, power, laDeg, bankRad, (x, z) => { const [wx, wz] = toW(x, z); return hAt(wx, wz) - y0; }, spK);
   return { pts, toW, y0 };
 }
 // Easy and Normal: the release direction that makes the throw land on the aim line, whatever its curve or fade
@@ -65,9 +90,6 @@ function curveComp(d, power, laDeg, bankRad) {
   }
   return clamp(comp, -1.2, 1.2);
 }
-// the disc's own late fade is taken out (Easy and Normal), so a straight throw lands on the crosshair line and a hook
-// lands to the side of it by the amount it was drawn. Hard keeps the real fade.
-function fadeComp(d, power, laDeg) { return assistLvl === 'hard' ? 0 : curveComp(d, power, laDeg, 0); }
 // swing bend -> release tilt: in step with the drawing, so a full hook lands about 30% of the throw to the side
 // and a small hook about a tenth (measured on flat ground; a high tee adds hang time, so curves grow there, as in real life)
 const CURVE_K = .2;

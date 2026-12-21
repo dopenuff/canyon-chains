@@ -65,6 +65,10 @@ function discStart(F, f, sp, laDeg, bank, noseDeg) {
   _ax.copy(F.v).normalize(); F.n.applyAxisAngle(_ax, bank).normalize(); // release tilt: positive = right side down (anhyzer, curves right)
   F.bank = F.bank0 = 0; F.spin = 5.2 * sp * (1 - .4 * (F.wob || 0));
 }
+let LAUNCH_SPK = 1; // set by the assist for one throw: fine distance correction
+// looking up raises the throw (to go over trees and rocks); looking down doesn't push it into the ground
+function loftDeg() { return Math.max(0, S.pitch) * 57.3 * .9; }
+function throwLA(power, hMul) { return clamp(launchAngle(power, hMul) + loftDeg(), -12, 75); }
 function launch(power, aimOff, bank, noComp, hMul, shake) {
   const d = DISCS[S.discIdx], over = puttScale(d) ? 0 : overpower(power), wob = clamp((shake || 0) * .8, 0, 1); // only a shaky swing costs distance; the risk zone (90-100%) costs accuracy, never distance
   // execution errors: a clean, in-control throw flies as planned; overpowering or a shaky swing sprays it
@@ -73,7 +77,7 @@ function launch(power, aimOff, bank, noComp, hMul, shake) {
   const curveAmp = over * Math.abs(bank) * (.6 + .4 * Math.random()) * eK;
   const intendedAim = aimOff; aimOff += aimErr * (1 + Math.abs(bank)); bank = clamp(bank + bankErr + Math.sign(bank) * curveAmp, -1, 1);
   const h = S.heading + aimOff + (noComp ? 0 : -bank * 0.5);
-  const sp = discSpeed(d, power) * (lieKind(S.lie.x, S.lie.z) === 'trap' ? .89 : 1), f = fwd(h), laDeg = clamp(launchAngle(power, hMul), -12, 75); // launch angle comes from the swing only, measured from the horizon; looking down a cliff no longer throws the disc into the ground // swing length sets launch angle, power adds a little
+  const sp = discSpeed(d, power) * LAUNCH_SPK * (lieKind(S.lie.x, S.lie.z) === 'trap' ? .89 : 1), f = fwd(h), laDeg = throwLA(power, hMul); // launch angle comes from the swing only, measured from the horizon; looking down a cliff no longer throws the disc into the ground // swing length sets launch angle, power adds a little
   shot = { over, wob, aimErr, bankErr, intendedAim, pow: power, tgt: meter.target, reach: meter.reach, hMul: laDeg, hLbl: heightLabel(laDeg, d.la + 3 * power), aim: aimOff, bank, d0: distToBasket(), lie: { x: S.lie.x, z: S.lie.z }, passD: 1e9, passY: 0 };
   flight.p.set(S.lie.x, S.lie.y + 1.15, S.lie.z).addScaledVector(f, .4);
   flight.over = over; flight.wob = wob;

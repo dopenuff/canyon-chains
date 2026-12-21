@@ -65,24 +65,19 @@ function precisionRelease(T, x, y, pts) {
     $('hint').textContent = T.power < .03 ? 'Pull down first' : 'Swing up farther';
     return;
   }
-  const sh = swingShape(st), shake0 = swingShake(st), G = rollAssist(T.power, shake0, sh.bank);
-  const bank = assistMix(sh.bank, intendedBank(sh.bank), G.help);
+  const sh = swingShape(st), shake0 = swingShake(st);
   lastPath = { pts: st, ok: true }; padFade = 1;
-  meter.last = T.power; meter.shown = T.power; meter.hold = 2.5;
-  const shake = shake0 * (1 - G.help);
-  // power a little off the hole distance is pulled toward it by the assist amount (only when it's close)
-  const power = G.powerQ > 0 ? assistMix(T.power, Math.min(T.power + .3, Math.max(T.power - .3, G.tp)), G.help * G.powerQ) : T.power;
-  const la = clamp(launchAngle(power, sh.hMul), -12, 75);
+  meter.last = T.power; meter.shown = T.power; meter.hold = 3.5; // the meter appears only now, after the throw
   lastAim = 0; // the swing's slant is ignored: the disc leaves toward the crosshair
-  launch(power, fadeComp(DISCS[S.discIdx], power, la), bank * CURVE_K, true, sh.hMul, shake);
-  if (assistLvl !== 'hard') badge(G.label, `assist ${Math.round(G.help * 100)}%`, G.q > .65 ? 'g' : G.q > .4 ? 'y' : 'r');
+  const G = assistedLaunch(T.power, sh.bank, sh.hMul, shake0);
+  badge(G.q > .85 ? 'Great throw' : G.q > .65 ? 'Good throw' : G.q > .4 ? 'Loose throw' : 'Wild throw', '', G.q > .65 ? 'g' : G.q > .4 ? 'y' : 'r');
 }
 let lastAcc = null, lastAim = null, shot = null, shotFb = null;
 function row(k, v, cls) { return `<div class="r"><b>${k}</b><span class="${cls || ''}">${v}</span></div>`; }
 function badge(txt, sub, c) { const e = $('shot'); e.className = 'on ' + c; e.innerHTML = txt + (sub ? `<small>${sub}</small>` : ''); }
 function liveShot(T, sh) {
   if (ctrlMode !== 'precision') return;
-  if (T.power > COMFORT) badge('Overpowered!', 'risky', 'r'); else $('shot').className = '';
+  $('shot').className = ''; // no live power warnings: the meter after the throw shows how hard it was
 }
 function evaluateShot(kind) {
   if (!shot) return; const F = flight, sh = shot;
@@ -180,14 +175,14 @@ function drawTilt(T) {
     px.strokeStyle = 'rgba(255,255,255,.55)'; px.lineWidth = 2; px.beginPath(); px.moveTo(T.lowX, T.low); px.lineTo(T.lowX, T.low - 170); px.stroke();
     px.strokeStyle = '#ffd23f'; px.lineWidth = 5; px.lineCap = px.lineJoin = 'round'; px.beginPath(); px.moveTo(st[0].x, st[0].y); for (const p of st) px.lineTo(p.x, p.y); px.stroke();
     if (st.length > 2) { const sh = swingShape(st), b = Math.abs(sh.bank); px.fillText(`${sh.hLbl} · ${b < STRAIGHT_BEND ? 'straight' : (b < .45 ? 'small ' : b < .8 ? '' : 'big ') + (sh.bank > 0 ? 'curve right' : 'curve left')}`, T.lowX, T.low - 180); liveShot(T, sh); }
-  } else { px.fillText(T.power < .03 ? 'Pull down for power' : `Power ${Math.round(T.power * 100)}% · now swing up`, T.x0, T.y0 - 30); liveShot(T, null); }
+  } else { px.fillText(T.power < .03 ? 'Pull down for power' : 'Now swing up', T.x0, T.y0 - 30); liveShot(T, null); }
   px.fillStyle = DISCS[S.discIdx].color; px.strokeStyle = '#fff'; px.lineWidth = 3; px.shadowBlur = 0;
   px.beginPath(); px.arc(last.x, last.y, 20, 0, 7); px.fill(); px.stroke();
   px.restore();
 }
 function drawMeter(w, h) {
   h -= fitPx();
-  if (!(mode === 'aim' || meter.hold > 0)) return;
+  if (touch || !(meter.hold > 0) || meter.last == null) return; // no live power while swinging: you learn it from past throws
   const x = 18 + SAFE_L, top = h * (w > h ? .33 : .3), bot = h * (w > h ? .82 : .7), H_ = bot - top, bw = 18;
   const tp = mode === 'aim' ? targetPower() : meter.target;
   px.save(); px.globalAlpha = 1;
@@ -199,7 +194,7 @@ function drawMeter(w, h) {
   const band = .05, ty0 = bot - Math.min(1, tp + band) * H_, ty1 = bot - Math.max(0, tp - band) * H_;
   px.fillStyle = meter.reach ? 'rgba(90,220,110,.55)' : 'rgba(90,220,110,.3)'; px.fillRect(x, ty0, bw, ty1 - ty0);
   // fill
-  const v = clamp(touch ? meter.live : meter.shown, 0, 1), fy = bot - v * H_;
+  const v = clamp(meter.shown, 0, 1), fy = bot - v * H_;
   const gr = px.createLinearGradient(0, bot, 0, top); gr.addColorStop(0, '#5ad26e'); gr.addColorStop(.55, '#ffd23f'); gr.addColorStop(1, '#ff5a3c');
   px.fillStyle = gr; px.globalAlpha = .9; px.fillRect(x + 3, fy, bw - 6, bot - fy); px.globalAlpha = 1;
   // ticks
@@ -231,10 +226,9 @@ function analyze(pts) {
   // curve from bulge
   let dev = 0;
   for (const p of st) { const c = (cx * (p.y - S0.y) - cy * (p.x - S0.x)) / len; if (Math.abs(c) > Math.abs(dev)) dev = c; }
-  const rawBank = clamp(-dev / len * 3.2, -1, 1), G = rollAssist(power, 0, rawBank);
-  const bank = assistMix(rawBank, intendedBank(rawBank), G.help), la = clamp(launchAngle(power, null), -12, 75);
+  const rawBank = clamp(-dev / len * 3.2, -1, 1);
   lastPath = { pts: st, ok: true }; padFade = 1;
-  launch(power, fadeComp(DISCS[S.discIdx], power, la), bank * CURVE_K, true);
+  assistedLaunch(power, rawBank, null, 0);
 }
 
 function drawPad() {
