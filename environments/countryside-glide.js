@@ -58,6 +58,20 @@ CG.anchors = {
   fence: CG.fence.map(p => cgP(...p)), bales: CG.bales.map(p => cgP(...p)), bigTree: cgP(...CG.bigTree)
 };
 
+CG.laneCoarse = CG.anchors.lane.filter((p, i, A) => i % 8 === 0 || i === A.length - 1);
+/* distance to the lane (m), from a 2 m lookup grid built once: the terrain asks for it hundreds of thousands
+   of times while the hole is built, and measuring against every lane segment each time took ~10 s on a phone */
+const cgLaneD = (() => {
+  const X0 = -135, Z0 = -270, S = 2, NX = 124, NZ = 150; let T = null;
+  return (x, z) => {
+    const fx = (x - X0) / S, fz = (z - Z0) / S;
+    if (fx < 0 || fz < 0 || fx >= NX - 1 || fz >= NZ - 1) return polyInfo(x, z, CG.laneCoarse).d;   // far away: a coarser lane is plenty
+    if (!T) { T = new Float32Array(NX * NZ); for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) T[j * NX + i] = polyInfo(X0 + i * S, Z0 + j * S, CG.anchors.lane).d; }
+    const i = Math.floor(fx), j = Math.floor(fz), u = fx - i, v = fz - j, k = j * NX + i;
+    return (T[k] * (1 - u) + T[k + 1] * u) * (1 - v) + (T[k + NX] * (1 - u) + T[k + NX + 1] * u) * v;
+  };
+})();
+
 /* out of bounds: the pasture (right of the fence), the sunflower field and the property margins. No stakes:
    the fence and the crop are the line. */
 function cgInPasture(xf, yf) {
@@ -75,7 +89,7 @@ function cgInField(xf, yf) {
 function cgOB(x, z) {
   const xf = x * FT, yf = -z * FT;
   if (cgInPasture(xf, yf) || cgInField(xf, yf)) return true;
-  return polyInfo(x, z, CG.anchors.lane).d * FT > CG.obRoad && Math.hypot(x - CG.anchors.well[0], z - CG.anchors.well[1]) * FT > 120;
+  return cgLaneD(x, z) * FT > CG.obRoad && Math.hypot(x - CG.anchors.well[0], z - CG.anchors.well[1]) * FT > 120;
 }
 
 /* colliders: boxes { c: center, h: half size } in meters, and trees in the shared TREES grid */
@@ -116,12 +130,12 @@ function cgTrees() {
 
 const COUNTRYSIDE_GLIDE = {
   name: 'Countryside Glide', par: 4, wl: -50,
-  tee: cgP(...CG.tee), basket: cgP(...CG.basket), line: CG.anchors.lane, center: cgP(0, 380),
+  tee: cgP(...CG.tee), basket: cgP(...CG.basket), line: CG.laneCoarse, center: cgP(0, 380),
   bounds: [-430 / FT, 340 / FT, -870 / FT, 70 / FT], fw: (CG.roadW / 2 + CG.shoulder) / FT, greenR: 9, noDress: true, mowK: .7,
   obAt: cgOB, basketLift: CG.basketLift, traps: [], beams: [], falls: [],
   tip: 'Par 4. Follow the farm lane to the wishing well by the farmhouse.',
   hf(x, z) { // gentle rolling farmland; the lane sits slightly crowned
-    const P = polyInfo(x, z, CG.anchors.lane), d = P.d, yf = -z * FT;
+    const d = cgLaneD(x, z), yf = -z * FT;
     // along the lane: it dips into a hollow past the barn and climbs a low rise near the tractor (about +-8 ft)
     let h = 5 + 2.4 * Math.sin(yf / 520 * Math.PI * 2 + .6) + .9 * Math.sin(yf / 190 + 1.3);
     // across: the ground climbs away from the lane into rounded hills 20 to 40 ft high

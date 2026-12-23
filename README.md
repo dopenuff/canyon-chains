@@ -44,3 +44,8 @@ Every push to a `chatgpt/...` branch rebuilds the site on its own (`.github/work
 
 ## Countryside Glide (issue #4)
 Layout, numbers and test results: [docs/countryside-glide.md](docs/countryside-glide.md). Geometry/colliders in `environments/countryside-glide.js` (`CG`, Claude); placeholder art in `cgScenery()` (ChatGPT/Codex, replace freely).
+
+## Cache version
+Every local script and the menu stylesheet in `index.html` load with `?v=NN`. When you change any of them,
+bump that number everywhere (and the version tag on the menu) so phones that cached older files load the new set
+together instead of mixing old and new files.
