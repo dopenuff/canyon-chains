@@ -34,3 +34,11 @@ Reworked Dec 23 to Daniel's first-person picture: the picture is the SECOND thro
 - Camera 5 m up, 5 m back, tilted about 10° down, 58° across. Brighter sunset light for this hole (H.sunI, H.hemiI, H.exposure in lighting.js).
 - Farmhouse and pickup moved back so they stop catching hooks.
 - Throws from the spot: straight throws hit the trees (~300 ft left) or end ~96 ft out; hooks right of the tractor finish 36-76 ft from the well.
+
+## v32 (Dec 23): rebuilt to the first Cascade Falls' scale
+
+- Plot: 4 acres across by 6 long (835 x 1,250 ft); out of bounds outside it and in the pasture.
+- Camera like the first Cascade Falls: 5.5 m behind, 2.9 m up, looking 40 m ahead; 58 deg across in landscape gives the same pixels per degree as its portrait view.
+- Trees 36 to 59 ft, canopy about half as wide, 3 rows behind each fence (20, 42, 64 ft) with bushes between; everything left of the road outside the barn yard, house yard and garden is woods, so each bend hides the next and corners can't be cut.
+- Tractor at (30, 312), about 2x a person; disc drawn at its real 8.4 in (H.discTrue).
+- Tests from the drive spot (15, 250): straight at the tractor hits it or the low tree behind it; right of it (heading 17-19, slight right hook, 70-75% power) reaches the right bend about 300 ft out; a hard hook left of the tractor clips the inside woods (a short layup left works). Third throw from (112, 530): heading -8 to -15 with a left hook reaches 165-215 ft from the well.
