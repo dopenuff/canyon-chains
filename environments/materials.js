@@ -66,7 +66,7 @@ const TU = {
   tRockD: { value: tex('a/rock_face_03_diff.jpg') }, tRockN: { value: tex('a/rock_face_03_nor.jpg') },
   tMossD: { value: tex('a/mossy_rock_diff.jpg') }, tGrassD: { value: tex('a/leafy_grass_diff.jpg') }, tGrassN: { value: tex('a/leafy_grass_nor.jpg') },
   tDirtD: { value: tex('a/forest_ground_04_diff.jpg') }, tBedD: { value: tex('a/river_small_rocks_diff.jpg') },
-  uRockT: { value: new THREE.Vector3(1, 1, 1) }, uGroundT: { value: new THREE.Vector3(1, 1, 1) }, uDry: { value: 0 }
+  uRockT: { value: new THREE.Vector3(1, 1, 1) }, uGroundT: { value: new THREE.Vector3(1, 1, 1) }, uGrassT: { value: new THREE.Vector3(1, 1, 1) }, uDry: { value: 0 }
 };
 function landMaterial() {
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .92, metalness: 0, envMapIntensity: .6 });
@@ -83,7 +83,7 @@ vec3 wn_=objectNormal;
 wn_=mat3(instanceMatrix)*wn_;
 #endif
 vWNrm=normalize(mat3(modelMatrix)*wn_);`);
-    sh.fragmentShader = `uniform sampler2D tDet,tRockD,tRockN,tMossD,tGrassD,tGrassN,tDirtD,tBedD;uniform float uWl,uMoss,uCaveTop,uDry;uniform vec4 uCave,uSkyL;uniform vec3 uRockT,uGroundT;
+    sh.fragmentShader = `uniform sampler2D tDet,tRockD,tRockN,tMossD,tGrassD,tGrassN,tDirtD,tBedD;uniform float uWl,uMoss,uCaveTop,uDry;uniform vec4 uCave,uSkyL;uniform vec3 uRockT,uGroundT,uGrassT;
 varying vec3 vWPos;varying vec3 vWNrm;
 vec3 dec_(vec4 c){return pow(c.rgb,vec3(2.2));}\n` + sh.fragmentShader
       .replace('#include <map_fragment>', `vec3 N_=normalize(vWNrm);vec3 P_=vWPos;
@@ -95,7 +95,7 @@ vec3 gr_=mix(dec_(texture2D(tGrassD,guv_)),dec_(texture2D(tGrassD,P_.xz*.061+.37
 vec3 dt_=dec_(texture2D(tDirtD,P_.xz*.28));vec3 bd_=dec_(texture2D(tBedD,P_.xz*.36));
 float macro_=texture2D(tDet,P_.xz*.004).b,mac2_=texture2D(tDet,P_.xz*.017).g;
 float slope_=1.-N_.y;
-gr_*=mix(vec3(.55,.85,.4),vec3(.8,1.,.5),macro_);
+gr_*=mix(vec3(.55,.85,.4),vec3(.8,1.,.5),macro_)*uGrassT;
 vec3 ground_=mix(gr_,dt_,smoothstep(.66,.8,mac2_*.6+macro_*.45)*.8);
 ground_=mix(ground_,mix(dt_,rk_,.5)*uGroundT,uDry*(.75+.25*macro_));rk_*=uRockT;
 float rockW_=smoothstep(.32,.58,slope_+(rk_.r-.2)*.5);
