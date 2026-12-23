@@ -87,8 +87,8 @@ const HOODOO_GAP = {
 };
 
 /* ---------- Sunflower Farm: country farm, par 4 dogleg right with a shortcut over the sunflower field ---------- */
-const FM_LINE = [[0, 0], [-10, -150], [105, -175]];
-const FIELD = [14, 98, -150, -35]; // x0, x1, z0, z1
+const FM_LINE = [[0,0],[-3,-55],[-12,-88],[-30,-108],[-39,-125],[-34,-145],[-15,-165],[12,-180],[32,-196],[47,-207]];
+const FIELD = [-105,-48,-180,-35]; // x0, x1, z0, z1
 const SUNFLOWER_FARM = {
   name: 'Sunflower Farm', par: 4, wl: 0, obH: 60, obD: 42, obLines: [[[0, 0], [105, -175]]],
   traps: [[94, -187, 6, 4], [117, -165, 4.5, 3], [-24, -138, 6, 4]], trap: { name: 'mud', color: '#5e4129' },
@@ -147,13 +147,13 @@ function farmProps(Hd) {
   // red barn and silo on the left of the fairway
   const red = new THREE.MeshStandardMaterial({ color: C('#a3311f'), roughness: .85 }), white = new THREE.MeshStandardMaterial({ color: C('#efe9dc'), roughness: .8 });
   const roofM = new THREE.MeshStandardMaterial({ color: C('#4b4642'), roughness: .7, metalness: .2 });
-  const bx = -52, bz = -72, by = hAt(bx, bz);
+  const bx = -24, bz = -16, by = hAt(bx, bz);
   const barn = new THREE.Group();
   const body = new THREE.Mesh(new THREE.BoxGeometry(14, 8, 22), red); body.position.y = 4; barn.add(body);
   const gable = new THREE.Mesh(new THREE.CylinderGeometry(8.2, 8.2, 22, 3, 1).rotateX(Math.PI / 2).rotateZ(Math.PI / 2).scale(1, .62, 1), red); gable.position.y = 8 + 2.4; barn.add(gable);
   for (const sgn of [-1, 1]) { const r = new THREE.Mesh(new THREE.BoxGeometry(8.4, .3, 23), roofM); r.position.set(sgn * 3.6, 10.6, 0); r.rotation.z = -sgn * .58; barn.add(r); }
   for (const sgn of [-1, 1]) { const d = new THREE.Mesh(new THREE.BoxGeometry(5, 5.5, .2), white); d.position.set(0, 2.75, sgn * 11.05); barn.add(d); }
-  barn.position.set(bx, by - .2, bz); barn.rotation.y = .15; barn.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; } }); g.add(barn);
+  barn.position.set(bx, by - .2, bz); barn.rotation.y = Math.PI/2; barn.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; } }); g.add(barn);
   const silo = new THREE.Mesh(new THREE.CylinderGeometry(3, 3, 17, 20), new THREE.MeshStandardMaterial({ color: C('#b9b6ae'), roughness: .5, metalness: .4 }));
   silo.position.set(bx - 12, hAt(bx - 12, bz - 10) + 8.5, bz - 10); silo.castShadow = silo.receiveShadow = true; g.add(silo);
   const dome = new THREE.Mesh(new THREE.SphereGeometry(3, 20, 10, 0, 6.3, 0, Math.PI / 2), roofM); dome.position.set(silo.position.x, silo.position.y + 8.5, silo.position.z); g.add(dome);
@@ -175,3 +175,36 @@ function farmProps(Hd) {
   baleI.castShadow = baleI.receiveShadow = true; g.add(baleI);
   return g;
 }
+
+/* Countryside Glide: approved farm layout, independent prototype. */
+Object.assign(SUNFLOWER_FARM,{
+ name:'Countryside Glide',par:4,tee:[0,0],basket:[47,-207],line:FM_LINE,center:[-10,-105],
+ bounds:[-120,95,-250,35],wl:-50,fw:8,obD:20,obLines:[[[0,-97],[5,-116],[47,-207]]],
+ traps:[],clear:[-110,90,-240,30],noDress:true,mowK:0,
+ tip:'Follow the farm drive to the farmhouse. Placement matters.',
+ forest:{n:0,kind:'round',palette:['#4a7a2e']},
+ hf(x,z){return 4+.65*Math.sin(x*.023)+.55*Math.sin(z*.022)+.22*fbm3(x*.04,31,z*.04,3);},
+ props(Hd){
+ const g=farmProps(Hd);
+ const mat=(color)=>new THREE.MeshStandardMaterial({color:C(color),roughness:.85});
+ const dirt=mat('#9b805b'), rut=mat('#68543e'), green=mat('#77894a'), wood=mat('#66513b'), cream=mat('#eee4d3'), red=mat('#8d3024'), dark=mat('#292c28'), leaf=mat('#426b2c');
+ function box(x,y,z,w,h,d,m,solid=false){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;g.add(o);if(solid)obs.push({c:[x,y,z],h:[w/2,h/2,d/2]});return o;}
+ function groundBox(x,z,w,h,d,m,solid=false){return box(x,hAt(x,z)+h/2,z,w,h,d,m,solid);}
+ function strip(offset,width,m,lift){const curve=new THREE.CatmullRomCurve3(FM_LINE.map(([x,z])=>new THREE.Vector3(x,0,z)));const pts=curve.getPoints(450),v=[],idx=[];for(let i=0;i<pts.length;i++){const a=pts[Math.max(0,i-1)],b=pts[Math.min(pts.length-1,i+1)],dx=b.x-a.x,dz=b.z-a.z,len=Math.hypot(dx,dz)||1;for(const side of [-1,1]){const x=pts[i].x+dz/len*(offset+side*width/2),z=pts[i].z-dx/len*(offset+side*width/2);v.push(x,hAt(x,z)+lift,z);}if(i){const j=i*2;idx.push(j-2,j-1,j,j-1,j+1,j);}}const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(v,3));geo.setIndex(idx);geo.computeVertexNormals();m.side=THREE.DoubleSide;const mesh=new THREE.Mesh(geo,m);mesh.receiveShadow=true;g.add(mesh);}
+ strip(0,7.8,dirt,.08);strip(-1.55,.85,rut,.11);strip(1.55,.85,rut,.11);strip(0,.65,green,.12);
+ // pasture fence leaves a narrow gap beside the tractor
+ for(let z=12;z>=-122;z-=2.5){groundBox(5,z,.18,1.35,.18,wood,true);if(z>-122)for(const h of [.48,1.05])box(5,hAt(5,z-1.25)+h,z-1.25,.10,.13,2.5,wood,true);}
+ // tractor on inside shoulder: wheels, chassis, hood, cab
+ const tx=-1,tz=-111,ty=hAt(tx,tz);
+ box(tx,ty+1,tz,2.7,.65,4.6,red,true);box(tx,ty+1.75,tz-1,1.65,1.2,2.2,red,true);box(tx,ty+2.4,tz+1,1.8,2,1.65,cream,true);
+ for(const side of [-1,1])for(const [zz,rr] of [[-1.35,.62],[1.35,1.05]]){const wheel=new THREE.Mesh(new THREE.CylinderGeometry(rr,rr,.62,20).rotateZ(Math.PI/2),dark);wheel.position.set(tx+side*1.45,ty+rr,tz+zz);wheel.castShadow=true;g.add(wheel);obs.push({c:[wheel.position.x,wheel.position.y,wheel.position.z],h:[.31,rr,rr]});}
+ // mature trees screen the direct shot from the long landing zone
+ for(const [x,z] of [[-25,-125],[-18,-133],[-12,-140],[-7,-149],[-32,-137],[-17,-151]]){const y=hAt(x,z);box(x,y+3,z,.8,6,.8,wood,true);for(const [ox,oz,rr] of [[0,0,4.3],[-2,1,3],[2,-1,3]]){const o=new THREE.Mesh(new THREE.SphereGeometry(rr,12,8),leaf);o.position.set(x+ox,y+7,z+oz);o.castShadow=true;g.add(o);obs.push({c:[x+ox,y+7,z+oz],h:[rr*.78,rr*.78,rr*.78]});}}
+ // farmhouse and old pickup
+ groundBox(62,-213,13,6,10,cream,true);const roof=new THREE.Mesh(new THREE.CylinderGeometry(7.6,7.6,11,3).rotateX(Math.PI/2).rotateZ(Math.PI/2).scale(1,.55,1),dark);roof.position.set(62,hAt(62,-213)+7,-213);g.add(roof);
+ groundBox(24,-190,2.2,1.1,4.8,red,true);groundBox(24,-191,2,1.1,1.9,dark,true).position.y+=.9;
+ // well surrounds the standard basket; elevated basket requires engine support
+ const wx=47,wz=-207,wy=hAt(wx,wz);const well=new THREE.Mesh(new THREE.CylinderGeometry(1.4,1.5,.7,20,1,true),mat('#8d887a'));well.position.set(wx,wy+.35,wz);g.add(well);
+ return g;
+ }
+});
