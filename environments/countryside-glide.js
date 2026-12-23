@@ -14,80 +14,98 @@
    36 ft ridge; 3-rail fence ~4 ft, posts every 10 ft; bushy shade trees 40-55 ft; farmhouse 44 x 32 ft. */
 
 const cgP = (x, y) => [x / FT, -y / FT];
+const cgG = (y, c, s, a) => a * Math.exp(-(((y - c) / s) ** 2));
 const CG = {
-  tee: [0, -300], basket: [-12, 415], spot: [0, 0],          // spot = where a good drive lands (the picture view)
-  // lane: straight out past the barn, a slight left, then it bends right behind the tractor toward the farmhouse
-  road: [[0, -315], [0, -300], [-18, -225], [8, -150], [-6, -75], [0, -20], [0, 0], [-3, 12], [-6, 24], [-4, 38], [1, 52], [16, 66], [38, 82], [66, 96], [104, 108], [150, 118], [210, 126], [260, 130]],
-  roadW: 14, shoulder: 6,
-  yard: 32,                                   // ft: the packed yard in front of the barn doors, narrowing into the lane by the tractor
-  // tractor parked on the right half of the lane, loader toward the tee; a 7 ft gap between it and the fence
-  tractor: { c: [0, 50], w: 6.5, l: 17, h: 9, k: 1.2 },   // k: scale (rear tires ~5.8 ft, as tall as the player; cab ~11 ft)
-  // rail fence with lantern posts: hugs the right of the lane, then follows it east past the pasture
-  fence: [[20, -320], [2, -225], [26, -150], [12, -75], [15, -20], [15, 20], [16.8, 44], [18, 60], [26, 74], [44, 90], [70, 104], [105, 114], [150, 122], [210, 128], [330, 134]],
-  fenceH: 4,
-  // the thick stand of trees inside the bend that hides the basket, and woods closing the left side
-  stand: [[-34, 70], [-14, 84], [2, 100], [-40, 100], [-18, 108], [10, 118], [-28, 128], [-4, 134], [-36, 160], [-14, 170], [-30, 205], [-12, 230], [-28, 262], [-10, 290], [-24, 320], [-14, 350]],
-  bushes: [[-30, 76], [-14, 86], [2, 94], [-24, 98], [-44, 84], [14, 108]], bushTree: { h: 24, spread: 26 },   // leafy understory: the stand reads as a wall of green
-  standTree: { h: 56, spread: 42 },          // ~10x the player's height
-  woods: [], margins: [],
-  barn: { c: [-36, -9], w: 48, l: 72, wall: 16, ridge: 42 },      // long side along the lane; doors on the east wall by the tee
-  bales: [[-62, 36], [-68, 46], [-58, 50]],
-  field: [[-42, 372], [-42, 520], [-260, 520], [-260, 372]],     // sunflowers behind the tree line, left of the well (OB)
-  house: { c: [100, 222], w: 44, l: 32, wall: 20, ridge: 32 },   // on a rise, porch facing the lane (south)
-  rise: { c: [100, 230], r: 55, h: 6 },                          // m: the knoll under the farmhouse
-  pickup: { c: [140, 206], w: 6.7, l: 19, h: 6.3 },
-  animals: [['cow', 40, 4, .4], ['sheep', 30, 30, -.6], ['horse', 58, 60, .9], ['cow', 120, 70, -1.2], ['sheep', 90, 40, 1.4], ['cow', 55, -40, 2.2]],
+  tee: [0, 0], basket: [-160, 694],
+  // a hard S: straight off the tee, a first curve with the barn on its left, a hard left round the tractor,
+  // a hard right, then a hard left back to the well (Daniel's plan, Dec 23). y always increases along it.
+  road: [[0, -30], [0, 0], [0, 80], [14, 140], [30, 195], [15, 245], [-30, 285], [-55, 320], [-45, 370], [-5, 420], [55, 460], [105, 505], [115, 560], [80, 610], [10, 645], [-70, 672], [-140, 688]],
+  // dirt half-widths (ft) left and right of the centerline: narrow straights, wide bends (room to pass);
+  // the whole turn round the tractor is dirt right up to the right fence
+  halfL: y => 7 + cgG(y, 165, 35, 6) + cgG(y, 310, 40, 10) + cgG(y, 535, 40, 9) + cgG(y, 655, 30, 8),
+  halfR0: y => 7 + cgG(y, 165, 35, 6) + cgG(y, 535, 40, 9) + cgG(y, 655, 30, 8),
+  padChord: [200, 470],   // y range where the right fence runs straight across the turn: all dirt between it and the lane
+  tractor: { c: [30, 312], w: 6.5, l: 17, h: 9, k: 1.2 },     // parked on the dirt pad, loader toward the tee; ~20 ft gap to the right fence
+  fenceH: 4, fenceOff: 3,                                      // fences stand 3 ft off the dirt edge
+  rightFence: [-30, 600], leftFence: [250, 565],               // y ranges (ft) of each fence
+  wall: { rows: [20, 42, 64], h: [36, 59], spread: [22, 32], bush: { h: 9, spread: 12 } },   // trees 3 deep behind each fence, bushes between; sized like the first Cascade Falls (10-18 m tall, canopy about half as wide)
+  overhang: [[30, 350, 34, 26]],                              // [x, y, h, spread]: a low-branched tree right behind the tractor (canopy from ~13 ft)
+  barn: { c: [-52, 195], w: 60, l: 96, wall: 20, ridge: 52 },   // a big working barn  // left of the first curve; big doors on the east wall face the road
+  apron: [[-24, 152], [12, 135], [26, 222], [-24, 238]],       // dirt from the road into the barn doors
+  bales: [[-90, 165], [-92, 181], [-88, 199]],
+  patch: { c: [-215, 690], w: 48, l: 70 },                     // a small sunflower garden right behind the well (barn-sized)
+  house: { c: [80, 780], w: 62, l: 40, wall: 24, ridge: 40, ry: -1.25 },   // a wide two-storey farmhouse with a full porch   // faces the well and the sunflowers
+  rise: { c: [90, 790], r: 60, h: 3 },
+  drive: [[40, 632], [50, 690], [58, 748]],
+  pickup: { c: [50, 702], w: 6.7, l: 19, h: 6.3 },
+  animals: [['cow', 190, 120, .4], ['sheep', 170, 220, -.6], ['horse', 230, 320, .9], ['cow', 260, 420, -1.2]],
   well: { r: 2.7, wallH: 2.5, roofY: 4.6, roofH: 1.2, roofW: 7.5 },
-  basketLift: 1.3,                                                 // m: the basket stands on the wishing well's roof
-  hWell: 6                                                         // m: height of the level ground around the well
+  basketLift: 1.3, hWell: 6, margins: []
 };
-for (let y = 90; y <= 340; y += 30) CG.woods.push([-80 - (y % 4) * 6, y]);           // left woods, between the stand and the field
-for (let x = -60; x <= 100; x += 32) CG.margins.push([x, 500 + (Math.abs(x) % 3) * 8]);  // trees behind the basket
-for (let y = -40; y <= 220; y += 36) CG.margins.push([300 + (y % 5) * 3, y]);           // far side of the pasture
+for (let x = -300; x <= 200; x += 34) CG.margins.push([x, 860 + (Math.abs(x) % 3) * 10]);   // trees behind the house and the patch
+for (let y = 280; y <= 640; y += 30) for (let x = -320; x <= -150; x += 32) if (!(y > 620 && x > -260)) CG.margins.push([x + (y % 7) * 2, y + (x % 5)]);   // deep woods on the left, behind the left tree wall
 
-/* a smooth lane: Catmull-Rom through the points, sampled evenly (feet) */
+/* the lane: Catmull-Rom through the points, sampled evenly (feet) */
 CG.lane = (() => {
   const c = new THREE.CatmullRomCurve3(CG.road.map(([x, y]) => new THREE.Vector3(x, 0, y)), false, 'centripetal');
-  return c.getSpacedPoints(70).map(p => [p.x, p.z]);
+  return c.getSpacedPoints(110).map(p => [p.x, p.z]);
 })();
-const cgInPoly = (P, x, y) => { let r = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [xi, yi] = P[i], [xj, yj] = P[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) r = !r; } return r; };
-CG.halfW = yf => CG.roadW / 2 + (CG.yard - CG.roadW) / 2 * (1 - sst(12, 44, yf)) * sst(-70, -30, yf);   // ft
-CG.fence = (() => {   // follows the right edge of the lane, 4 ft off it, all the way to the far pasture
-  const L = CG.lane, out = [[20, -320]];
-  for (let i = 1; i < L.length - 1; i += 2) {
-    const [ax, ay] = L[i - 1], [bx, by] = L[i + 1], dx = bx - ax, dy = by - ay, n = Math.hypot(dx, dy) || 1, [x, y] = L[i], o = CG.roadW / 2 + 4 + 3 * (1 - sst(20, 50, y)) * sst(-60, -20, y);
-    if (y > -305) out.push([x + dy / n * o, y - dx / n * o]);
+// offset line along the lane: side +1 = right, -1 = left; off(y) = feet from the centerline
+CG.offset = (side, off, y0, y1) => {
+  const L = CG.lane, out = [];
+  for (let i = 1; i < L.length - 1; i++) {
+    const [ax, ay] = L[i - 1], [bx, by] = L[i + 1], n = Math.hypot(bx - ax, by - ay) || 1, [x, y] = L[i];
+    if (y < y0 || y > y1) continue;
+    const rx = (by - ay) / n, ry = -(bx - ax) / n, o = off(y) * side;   // right-hand normal
+    out.push([x + rx * o, y + ry * o, rx * side, ry * side]);
   }
-  out.push([330, out[out.length - 1][1]]); return out;
-})();
-CG.pasture = [...CG.fence, [340, CG.fence[CG.fence.length - 1][1]], [340, -340], [20, -340]];   // right of / below the fence
+  return out;
+};
+{ const raw = CG.offset(1, y => CG.halfR0(y) + CG.fenceOff, CG.rightFence[0], CG.rightFence[1]), [c0, c1] = CG.padChord;
+  const a = raw.find(p => p[1] >= c0), b = raw.find(p => p[1] >= c1), out = [];
+  for (const q of raw) {
+    if (q[1] < c0 || q[1] > c1) { out.push(q); continue; }
+    const t = (q[1] - a[1]) / (b[1] - a[1]), x = a[0] + (b[0] - a[0]) * t;
+    out.push([Math.max(x, q[0]), q[1], a[2], a[3]]);   // straight across the turn, never inside the lane
+  }
+  CG.fenceR = out; }
+// right half-width of the dirt at each lane point: out to the right fence where it runs across the turn
+CG.halfR = y => {
+  const [c0, c1] = CG.padChord, base = CG.halfR0(y); if (y < c0 || y > c1) return base;
+  const L = CG.lane, i = L.reduce((bi, p, k) => Math.abs(p[1] - y) < Math.abs(L[bi][1] - y) ? k : bi, 0), [x, yy] = L[i];
+  let d = 1e9; for (const [fx, fy] of CG.fenceR) d = Math.min(d, Math.hypot(fx - x, fy - yy));
+  return Math.max(base, d - CG.fenceOff);
+};
+CG.fenceL = CG.offset(-1, y => CG.halfL(y) + CG.fenceOff, CG.leftFence[0], CG.leftFence[1]);
+const cgInPoly = (P, x, y) => { let r = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [xi, yi] = P[i], [xj, yj] = P[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) r = !r; } return r; };
+{ const F = CG.fenceR.map(p => [p[0], p[1]]), e = F[F.length - 1];
+  CG.pasture = [...F, [e[0] + 400, e[1]], [e[0] + 400, -200], [F[0][0], -200]]; }   // behind the right fence (OB)
 
 /* scenery anchors in engine meters (what the art hangs on) */
 CG.anchors = {
   lane: CG.lane.map(([x, y]) => cgP(x, y)),
   tractor: cgP(...CG.tractor.c), barn: cgP(...CG.barn.c), house: cgP(...CG.house.c), pickup: cgP(...CG.pickup.c),
-  well: cgP(...CG.basket), stand: CG.stand.map(p => cgP(...p)), woods: CG.woods.map(p => cgP(...p)),
-  margins: CG.margins.map(p => cgP(...p)), fence: CG.fence.map(p => cgP(...p)), bales: CG.bales.map(p => cgP(...p))
+  well: cgP(...CG.basket), margins: CG.margins.map(p => cgP(...p)), bales: CG.bales.map(p => cgP(...p))
 };
-CG.laneCoarse = CG.anchors.lane.filter((p, i, A) => i % 4 === 0 || i === A.length - 1);
+CG.laneCoarse = CG.anchors.lane.filter((p, i, A) => i % 5 === 0 || i === A.length - 1);
 
-/* distance to the lane (m) from a 2 m lookup grid built once (the terrain asks for it hundreds of thousands of times) */
+/* distance to the lane centerline (m) from a 2 m lookup grid built once */
 const cgLaneD = (() => {
-  const X0 = -110, Z0 = -170, S = 2, NX = 125, NZ = 150; let T = null;
+  const X0 = -130, Z0 = -340, S = 2, NX = 131, NZ = 196; let T = null;
   return (x, z) => {
     const fx = (x - X0) / S, fz = (z - Z0) / S;
     if (fx < 0 || fz < 0 || fx >= NX - 1 || fz >= NZ - 1) return polyInfo(x, z, CG.laneCoarse).d;
-    if (!T) { T = new Float32Array(NX * NZ); for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) T[j * NX + i] = polyInfo(X0 + i * S, Z0 + j * S, CG.anchors.lane).d; }
+    if (!T) { T = new Float32Array(NX * NZ); for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) T[j * NX + i] = polyInfo(X0 + i * S, Z0 + j * S, CG.laneCoarse).d; }
     const i = Math.floor(fx), j = Math.floor(fz), u = fx - i, v = fz - j, k = j * NX + i;
     return (T[k] * (1 - u) + T[k + 1] * u) * (1 - v) + (T[k + NX] * (1 - u) + T[k + NX + 1] * u) * v;
   };
 })();
 
-/* out of bounds: the pasture (past the fence), the sunflower field and the property margins. The fence and the crop are the line. */
+/* out of bounds: the pasture behind the right fence and the property margins */
 function cgOB(x, z) {
   const xf = x * FT, yf = -z * FT;
-  if (cgInPoly(CG.pasture, xf, yf) || cgInPoly(CG.field, xf, yf)) return true;
-  return xf < -280 || xf > 340 || yf < -380 || yf > 540;
+  if (cgInPoly(CG.pasture, xf, yf)) return true;
+  return xf < -418 || xf > 418 || yf < -150 || yf > 1100;   // the farm plot: 4 acres across (835 ft) by 6 long (1,250 ft)
 }
 
 /* colliders: boxes { c: center, h: half size } in meters, and trees in the shared TREES grid */
@@ -103,50 +121,73 @@ function cgColliders() {
   out.push(cgBox(T.c[0], T.c[1] - 7.2 * k, 7.5 * k, 2.6 * k, 2.6 * k));           // loader bucket
   out.push(cgBox(B.c[0], B.c[1], B.w, B.l, B.wall));                          // barn walls
   out.push(cgBox(B.c[0], B.c[1], B.w * .7, B.l, (B.ridge - B.wall) * .8, B.wall)); // barn roof
-  out.push(cgBox(Hs.c[0], Hs.c[1], Hs.w, Hs.l, Hs.wall));
-  out.push(cgBox(Hs.c[0], Hs.c[1], Hs.w, Hs.l * .55, Hs.ridge - Hs.wall, Hs.wall));
+  out.push(cgBox(Hs.c[0], Hs.c[1], Hs.l, Hs.l, Hs.wall));                     // house (turned; a square box covers it)
   out.push(cgBox(Pk.c[0], Pk.c[1], Pk.w, Pk.l, Pk.h));
-  const F = CG.fence;   // short pieces every 3 ft so the fence follows its curve
-  for (let i = 0; i < F.length - 1; i++) {
+  for (const F of [CG.fenceR, CG.fenceL]) for (let i = 0; i < F.length - 1; i++) {   // short pieces so the fence follows its curve
     const [x0, y0] = F[i], [x1, y1] = F[i + 1], n = Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 3);
-    for (let k = 0; k < n; k++) { const t = (k + .5) / n; out.push(cgBox(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t, 1.6, 1.6, CG.fenceH)); }
+    for (let j = 0; j < n; j++) { const t = (j + .5) / n; out.push(cgBox(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t, 1.6, 1.6, CG.fenceH)); }
   }
-  const [wx, wz] = CG.anchors.well, wy = hAt(wx, wz), W = CG.well;   // the well: stone ring and the little roof under the basket
+  for (const b of CG.bushList()) out.push(cgBox(b[0], b[1], b[2] * .8, b[2] * .8, b[3]));   // bushes between the trees: a solid hedge
+  const [wx, wz] = CG.anchors.well, wy = hAt(wx, wz), W = CG.well;
   out.push({ c: [wx, wy + W.wallH / FT / 2, wz], h: [W.r / FT, W.wallH / FT / 2, W.r / FT] });
   out.push({ c: [wx, wy + W.roofY / FT, wz], h: [W.roofW / FT / 2, W.roofH / FT / 2, W.roofW / FT / 2] });
   return out;
 }
+// trees 3 deep behind each fence and bushes filling between them (feet): [x, y, h, spread]
+CG.wallTrees = () => {
+  if (CG._wt) return CG._wt; const W = CG.wall, out = [], bush = [];
+  const v = (x, y) => .5 + .5 * Math.sin(x * 1.7 + y * 2.3);
+  for (const F of [CG.fenceR, CG.fenceL]) F.forEach(([x, y, nx, ny], i) => {
+    W.rows.forEach((d, r) => { if ((i + r) % 3) return; const j = (r - 1) * 4;
+      out.push([x + nx * d + ny * j, y + ny * d - nx * j, W.h[0] + (W.h[1] - W.h[0]) * v(x, y + r), W.spread[0] + (W.spread[1] - W.spread[0]) * v(y, x)]); });
+    if (i % 2 === 0) for (const d of [6, 25, 47]) bush.push([x + nx * d, y + ny * d, W.bush.spread * (.8 + .4 * v(x + d, y)), W.bush.h * (.8 + .4 * v(y, x + d))]);
+  });
+  CG._bush = bush; return (CG._wt = out);
+};
+CG.bushList = () => (CG.wallTrees(), CG._bush);
 function cgTrees() {
   const add = (x, z, sc, rx) => { const T = { x, y: hAt(x, z), z, sc, rx, kind: 'round' }; TREES.push(T); const k = treeKey(x, z); if (!TGRID.has(k)) TGRID.set(k, []); TGRID.get(k).push(T); return T; };
-  const S = CG.standTree, out = [], v = (x, z) => .9 + .2 * Math.abs(Math.sin(x * 3.1 + z * 1.7));
-  for (const [x, z] of CG.anchors.stand) out.push(add(x, z, S.h / FT * v(x, z), S.spread / FT / .66));
-  for (const [xf, yf] of CG.bushes) { const [x, z] = cgP(xf, yf); out.push(add(x, z, CG.bushTree.h / FT * v(x, z), CG.bushTree.spread / FT / .66)); }
-  for (const [x, z] of CG.anchors.woods) out.push(add(x, z, 55 / FT * v(x, z), 44 / FT / .66));
-  for (const [x, z] of CG.anchors.margins) out.push(add(x, z, 62 / FT * v(x, z), 48 / FT / .66));
-  out.push(add(...cgP(-46, 44), 52 / FT, 44 / FT / .66));   // the shade tree behind the barn's corner
+  const out = [];
+  for (const [xf, yf, h, sp] of CG.wallTrees()) { const [x, z] = cgP(xf, yf); out.push(add(x, z, h / FT, sp / FT / .66)); }
+  for (const [xf, yf, h, sp] of CG.overhang) { const [x, z] = cgP(xf, yf); out.push(add(x, z, h / FT, sp / FT / .66)); }
+  const rnd = (a, b) => { const v = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return v - Math.floor(v); };
+  const cascade = (xf, yf) => { const h = 36 + 23 * rnd(xf, yf); return [h, h * (.5 + .1 * rnd(yf, xf))]; };   // first Cascade Falls trees: 10-18 m tall, canopy about half as wide
+  for (const [x, z] of CG.anchors.margins) { const [h, sp] = cascade(x, z); out.push(add(x, z, h / FT, sp / FT / .66)); }
+  // the woods: everything left of the road that isn't the barn yard, the house yard or the garden is forest,
+  // so each bend hides the next part of the hole and the inside of every turn is a wall of trees
+  const segD = (px, py, a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], t = Math.max(0, Math.min(1, ((px - a[0]) * dx + (py - a[1]) * dy) / (dx * dx + dy * dy))); return Math.hypot(px - a[0] - t * dx, py - a[1] - t * dy); };
+  const clear = [[CG.barn.c, 95], [CG.tee, 70], [CG.house.c, 85], [CG.patch.c, 60], [CG.basket, 75]];
+  for (let yf = -140; yf <= 1090; yf += 26) for (let xf = -410; xf <= 410; xf += 26) {
+    const jx = xf + (rnd(xf, yf) - .5) * 30, jy = yf + (rnd(yf, xf) - .5) * 30, [x, z] = cgP(jx, jy);
+    if (cgOB(x, z) || cgLaneD(x, z) * FT < 64) continue;
+    if (clear.some(([c, r]) => Math.hypot(jx - c[0], jy - c[1]) < r)) continue;
+    if (segD(jx, jy, CG.house.c, CG.basket) < 45 || segD(jx, jy, CG.basket, CG.patch.c) < 40) continue;   // the farmhouse looks out over the well to the sunflowers
+    if (jx > -335 && jx < -250 && jy > 590 && jy < 840) continue;   // cornfield
+    if (CG.drive.some((q, i, A) => i && segD(jx, jy, A[i - 1], q) < 30)) continue;
+    if (jy > 190 && jy < 480 && jx > -20) { const fr = CG.fenceR.reduce((m, q) => Math.abs(q[1] - jy) < Math.abs(m[1] - jy) ? q : m); if (jx < fr[0] + 10) continue; }   // the open dirt yard round the tractor
+    const [h, sp] = cascade(jx, jy); out.push(add(x, z, h / FT, sp / FT / .66));
+  }
+  for (const p of [[-110, 150, 52, 44], [-150, 220, 58, 46], [-120, 260, 50, 40], [-180, 300, 60, 46], [130, 820, 56, 44]]) { const [x, z] = cgP(p[0], p[1]); out.push(add(x, z, p[2] / FT, p[3] / FT / .66)); }
   return out;
 }
 
 const COUNTRYSIDE_GLIDE = {
-  name: 'Countryside Glide', par: 4, wl: -50, camHalf: 29, cam: { back: 5, up: 5, lookD: 16 }, sunI: 4.2, hemiI: .95, exposure: 1.25,   // raised golf-game camera behind the thrower
-    // narrower camera: 60 deg across instead of 82, so the farm isn't shrunk
-  tee: cgP(...CG.tee), basket: cgP(...CG.basket), line: CG.laneCoarse.concat([cgP(-12, 415)]), center: cgP(10, 60),
-  bounds: [-290 / FT, 350 / FT, -560 / FT, 390 / FT], fw: (CG.roadW / 2 + CG.shoulder) / FT, greenR: 9, noDress: true, mowK: .7,
-  obAt: cgOB, basketLift: CG.basketLift, traps: [], beams: [], falls: [],
-  tip: 'Par 4. Drive up to the tractor, then hook around it and the trees to the wishing well.',
+  name: 'Countryside Glide', par: 4, wl: -50, camHalf: 29, cam: { back: 5.5, up: 2.9, lookD: 40 }, sunI: 4.6, hemiI: 1.1, exposure: 1.32,   // same camera as the first Cascade Falls (5.5 m behind, 2.9 m up, looking 40 m ahead); 58 deg across gives its pixels per degree
+  tee: cgP(...CG.tee), basket: cgP(...CG.basket), line: CG.laneCoarse.concat([cgP(...CG.basket)]), center: cgP(-20, 380),
+  bounds: [-418 / FT, 418 / FT, -1100 / FT, 150 / FT], fw: 9 / FT, greenR: 9, noDress: true, mowK: .7,
+  obAt: cgOB, basketLift: CG.basketLift, discTrue: true, traps: [], beams: [], falls: [],
+  tip: 'Par 4. Drive to the tractor, slip past its right side by the fence (or hook hard round its left), then curl in to the well.',
   hf(x, z) {
     const d = cgLaneD(x, z), xf = x * FT, yf = -z * FT;
-    let h = 5 + .8 * Math.sin(yf / 260 + .4) + .25 * fbm3(x * .05, 31, z * .05, 3);
-    // the ground rises gently away from the lane, more on the far side of the pasture and behind the woods
-    h += (3 + 3 * (.5 + .5 * Math.sin(x * .02 + z * .013))) * (1 - Math.exp(-Math.max(0, d - 6) / 45)) * sst(-30, 60, Math.abs(xf) + yf * .3);
+    let h = 5 + .6 * Math.sin(yf / 260 + .4) + .2 * fbm3(x * .05, 31, z * .05, 3);
+    h += (3 + 3 * (.5 + .5 * Math.sin(x * .02 + z * .013))) * (1 - Math.exp(-Math.max(0, d - 30) / 45));   // gentle rise far from the road
     const R = CG.rise, dr = Math.hypot(xf - R.c[0], yf - R.c[1]) / FT;
     h += R.h * Math.exp(-(dr * dr) / (2 * R.r * R.r / FT / FT * .45));    // the farmhouse knoll
-    h += .06 * (1 - sst(0, 1.6, d));                                        // a slightly crowned lane
     const [wx, wz] = CG.anchors.well, dw = Math.hypot(x - wx, z - wz), [tx, tz] = cgP(...CG.tee), dt = Math.hypot(x - tx, z - tz);
     h += (CG.hWell - h) * (1 - sst(9, 24, dw)) + (5 - h) * (1 - sst(3, 9, dt));   // level tee and green
     return h;
   },
-  fog: ['#e9c6a6', .0016], fogSun: '#ffb070', sunCol: '#ffc08a',
+  fog: ['#dfe2d6', .0011], fogSun: '#ffd49a', sunCol: '#ffe0b0',
   pal: { moss: .1 }, tint: { ground: [1.12, 1.1, .8], water: '#2a5a55', sky: '#ffe2c8' },
   forest: { n: 0, kind: 'round', palette: ['#4a7a2e'] },
   props(Hd) {
@@ -163,21 +204,30 @@ function cgScenery(Hd, trees) {
   const at = (xf, yf) => { const [x, z] = cgP(xf, yf); return [x, hAt(x, z), z]; };
   let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 
-  // lane: packed dirt, two worn wheel ruts 6 ft apart and a grassy middle strip
-  const ribbon = (a, b, m, lift, wide) => {
-    const P = CG.anchors.lane, v = [], idx = [];
+  // lane: packed dirt (Poly Haven forest_ground_04, CC0), wide in the bends, two worn ruts on the straights, dirt apron into the barn
+  const dirtTex = tex('a/forest_ground_04_diff.jpg', true);
+  const dirt = new THREE.MeshStandardMaterial({ map: dirtTex, color: C('#f0c9a0'), roughness: 1 }), rut = new THREE.MeshStandardMaterial({ map: dirtTex, color: C('#a98163'), roughness: 1 });
+  const ribbon = (P, wl, wr, m, lift) => {   // P: [x, z] meters; wl/wr(i): half widths in feet
+    const v = [], uv = [], idx = [];
     P.forEach(([x, z], i) => {
       const [ax, az] = P[Math.max(0, i - 1)], [bx, bz] = P[Math.min(P.length - 1, i + 1)], dx = bx - ax, dz = bz - az, L = Math.hypot(dx, dz) || 1;
-      const wk = wide ? CG.halfW(-z * FT) / (CG.roadW / 2) : 1;
-      for (const s of [a < 0 ? a * wk : a, b < 0 ? b * wk : b]) { const px = x - dz / L * s * f, pz = z + dx / L * s * f; v.push(px, hAt(px, pz) + lift, pz); }
+      for (const s of [-wl(i), wr(i)]) { const px = x - dz / L * s * f, pz = z + dx / L * s * f; v.push(px, hAt(px, pz) + lift, pz); uv.push(px * .22, pz * .22); }
       if (i) { const k = (i - 1) * 2; idx.push(k, k + 2, k + 1, k + 1, k + 2, k + 3); }
     });
-    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); geo.setIndex(idx); geo.computeVertexNormals();
-    const o = new THREE.Mesh(geo, m); o.material.side = THREE.DoubleSide; o.receiveShadow = true; g.add(o);
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(idx); geo.computeVertexNormals();
+    const o = new THREE.Mesh(geo, m); o.material.side = THREE.DoubleSide; o.receiveShadow = true; g.add(o); return o;
   };
-  const hw = CG.roadW / 2;
-  ribbon(-hw - 1, hw + 1, M('#9a7656'), .03, 1); ribbon(-hw, hw, M('#b38a66'), .05, 1);
-  ribbon(-3.9, -2.1, M('#6e5544'), .07); ribbon(2.1, 3.9, M('#6e5544'), .07); ribbon(-1, 1, M('#6f8a3e'), .08);
+  const LP = CG.anchors.lane, ly = i => -LP[i][1] * FT;
+  ribbon(LP, i => CG.halfL(ly(i)), i => CG.halfR(ly(i)), dirt, .05);
+  const narrow = i => CG.halfL(ly(i)) < 9.5;   // ruts only where the lane is narrow
+  const RP = LP.filter((_, i) => narrow(i));
+  ribbon(LP, i => narrow(i) ? -2.1 : 0, i => narrow(i) ? 3.9 : 0, rut, .07); ribbon(LP, i => narrow(i) ? 3.9 : 0, i => narrow(i) ? -2.1 : 0, rut, .07);
+  { const A = CG.apron, rows = [];   // the barn apron: a draped grid between its four corners
+    for (let j = 0; j <= 10; j++) { const t = j / 10, a = [A[0][0] + (A[3][0] - A[0][0]) * t, A[0][1] + (A[3][1] - A[0][1]) * t], b = [A[1][0] + (A[2][0] - A[1][0]) * t, A[1][1] + (A[2][1] - A[1][1]) * t];
+      rows.push(cgP((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)); }
+    const hwA = Math.hypot(A[1][0] - A[0][0], A[1][1] - A[0][1]) / 2;
+    ribbon(rows, () => hwA, () => hwA, dirt, .04); }
+  ribbon(CG.drive.map(p => cgP(...p)), () => 6, () => 6, dirt, .05);   // the farmhouse drive
 
   // tractor: red 75 hp utility tractor with a front loader, facing the tee
   { const T = CG.tractor, [x, y, z] = at(...T.c), o = M('#c8241c', .5), blk = M('#222423', .9),
@@ -198,7 +248,7 @@ function cgScenery(Hd, trees) {
     p(new THREE.BoxGeometry(7.5 * f, 2.2 * f, 2.4 * f), M('#7a7e7c', .5), 0, 1.2, 8.3); }  // bucket
 
   // rail fence with lantern posts: 3 rails, 4 ft posts every 10 ft, a glowing lantern every third post
-  { const wood = M('#8a6c4e', .9), F = CG.fence, posts = [];
+  for (const F of [CG.fenceR, CG.fenceL]) { const wood = M('#8a6c4e', .9), posts = [];
     for (let i = 0; i < F.length - 1; i++) {
       const [x0, y0] = F[i], [x1, y1] = F[i + 1], n = Math.max(1, Math.round(Math.hypot(x1 - x0, y1 - y0) / 10));
       for (let k = i ? 1 : 0; k <= n; k++) posts.push([x0 + (x1 - x0) * k / n, y0 + (y1 - y0) * k / n]);
@@ -215,11 +265,11 @@ function cgScenery(Hd, trees) {
     }
     rm.castShadow = true; g.add(rm);
     const lantern = glow('#ffc46a'), cap = M('#2b2b2b', .5);
-    posts.forEach(([xf, yf], k) => { if (k % 3 || yf > 260) return; const [x, y, z] = at(xf, yf);
+    posts.forEach(([xf, yf], k) => { if (k % 3 || yf > 420 || F !== CG.fenceR) return; const [x, y, z] = at(xf, yf);
       put(new THREE.BoxGeometry(.7 * f, 1 * f, .7 * f), lantern, x, y + 5 * f, z); put(new THREE.ConeGeometry(.6 * f, .5 * f, 4).rotateY(Math.PI / 4), cap, x, y + 5.75 * f, z); }); }
 
   // gambrel barn beside the tee: red board walls, grey metal roof, white X doors and a gooseneck lamp facing the lane
-  { const B = CG.barn, [x, y, z] = at(...B.c), W = B.w, L = B.l, sh = new THREE.Shape(), gp = [[W / 2, B.wall], [W * .34, B.wall + 10], [0, B.ridge]];
+  { const B = CG.barn, [x, y, z] = at(...B.c), W = B.w, L = B.l, sh = new THREE.Shape(), gp = [[W / 2, B.wall], [W * .34, B.wall + 14], [0, B.ridge]];
     sh.moveTo(-W / 2 * f, 0); sh.lineTo(W / 2 * f, 0);
     for (const [a, b] of gp) sh.lineTo(a * f, b * f);
     for (const [a, b] of gp.slice(0, 2).reverse()) sh.lineTo(-a * f, b * f);
@@ -235,18 +285,18 @@ function cgScenery(Hd, trees) {
     const wh = M('#efe6d6', .7), ex = x + W / 2 * f + .03, dz0 = z - 6 * f;   // doors on the east wall, just north of the tee
     const door = new THREE.Group(); door.position.set(ex, y, dz0); door.rotation.y = Math.PI / 2; g.add(door);
     const dp = (geo, px, py, rz) => { const q = new THREE.Mesh(geo, wh); q.position.set(px, py, 0); if (rz) q.rotation.z = rz; door.add(q); };
-    const dw = 6 * f, dh = 11 * f;
+    const dw = 7 * f, dh = 14 * f;
     for (const sx of [-1, 1]) { dp(new THREE.BoxGeometry(.25, dh, .1), sx * dw * 2, dh / 2); dp(new THREE.BoxGeometry(.2, dh * 1.25, .1), sx * dw, dh / 2, sx * .62); dp(new THREE.BoxGeometry(.2, dh * 1.25, .1), sx * dw, dh / 2, -sx * .62); }
     dp(new THREE.BoxGeometry(dw * 4, .25, .1), 0, dh); dp(new THREE.BoxGeometry(dw * 4, .25, .1), 0, .1); dp(new THREE.BoxGeometry(.2, dh, .1), 0, dh / 2);
     put(new THREE.SphereGeometry(.8 * f, 10, 8), glow('#ffd58a'), ex + 1.5 * f, y + 13 * f, dz0 + 13 * f);   // gooseneck lamp
     put(new THREE.CylinderGeometry(.1, 1.2 * f, .9 * f, 12), M('#2b2b2b', .4), ex + 1.5 * f, y + 13.8 * f, dz0 + 13 * f);
     for (const [bx, by] of CG.bales) { const [px, py, pz] = at(bx, by); put(new THREE.CylinderGeometry(2.5 * f, 2.5 * f, 4.5 * f, 18).rotateZ(Math.PI / 2), M('#d7b25c', .95), px, py + 2.5 * f, pz, bx * .3); }
     // flower barrel and stones at the corner by the tee
-    { const [px, py, pz] = at(-10, 18); put(new THREE.CylinderGeometry(1.2 * f, 1 * f, 2.2 * f, 12), M('#7a5634'), px, py + 1.1 * f, pz);
+    { const [px, py, pz] = at(-22, 146); put(new THREE.CylinderGeometry(1.2 * f, 1 * f, 2.2 * f, 12), M('#7a5634'), px, py + 1.1 * f, pz);
       for (let k = 0; k < 7; k++) put(new THREE.SphereGeometry(.45 * f, 8, 6), M(k % 2 ? '#e8609a' : '#ff8fbf', .7), px + (rnd() - .5) * 1.6 * f, py + 2.6 * f, pz + (rnd() - .5) * 1.6 * f); } }
 
   // farmhouse on its knoll: white two-storey, grey roof, stone chimney, lit windows and a porch facing the lane
-  { const Hs = CG.house, [x, y, z] = at(...Hs.c), wh = M('#f1ece2', .8), front = z + Hs.l / 2 * f;
+  { const n0 = g.children.length, Hs = CG.house, [x, y, z] = at(...Hs.c), wh = M('#f1ece2', .8), front = z + Hs.l / 2 * f;
     put(new THREE.BoxGeometry(Hs.w * f, Hs.wall * f, Hs.l * f), wh, x, y + Hs.wall * f / 2, z);
     const roof = put(new THREE.CylinderGeometry(1, 1, 1, 3, 1).rotateZ(Math.PI / 2), M('#4f555c', .6), x, y + (Hs.wall + 3.4) * f, z);
     roof.scale.set((Hs.w + 2) * f, (Hs.ridge - Hs.wall) * f * .72, (Hs.l + 3) * f * .58);
@@ -256,23 +306,32 @@ function cgScenery(Hd, trees) {
     put(new THREE.BoxGeometry(Hs.w * f, .3, 8 * f), wh, x, y + 9 * f, front + 4 * f);
     for (let i = -2; i <= 2; i++) put(new THREE.BoxGeometry(.18, 9 * f, .18), wh, x + i * 9.5 * f, y + 4.5 * f, front + 7.5 * f);
     put(new THREE.BoxGeometry(Hs.w * f, .5 * f, 8 * f), M('#8a7f73'), x, y + .08, front + 4 * f);
-    for (let i = -3; i <= 3; i++) put(new THREE.SphereGeometry(1.2 * f, 8, 6), M(i % 2 ? '#d9477e' : '#f4f2f2', .8), x + i * 6 * f, y + .6 * f, front + 9.5 * f); }
+    for (let i = -3; i <= 3; i++) put(new THREE.SphereGeometry(1.2 * f, 8, 6), M(i % 2 ? '#d9477e' : '#f4f2f2', .8), x + i * 6 * f, y + .6 * f, front + 9.5 * f);
+    const hg = new THREE.Group(); hg.position.set(x, 0, z); for (const m of g.children.slice(n0)) { m.position.x -= x; m.position.z -= z; hg.add(m); } hg.rotation.y = Hs.ry; g.add(hg); }
   // pickup truck parked below the house
   { const P = CG.pickup, [x, y, z] = at(...P.c);
     put(new THREE.BoxGeometry(P.w * f, 2.6 * f, P.l * f), M('#b8bdc2', .4), x, y + 2.8 * f, z);
     put(new THREE.BoxGeometry(P.w * f * .95, 2.2 * f, 6 * f), M('#3c4a55', .3), x, y + 5.2 * f, z + 1 * f);
     for (const sx of [-1, 1]) for (const sz of [-6, 6]) put(new THREE.CylinderGeometry(1.4 * f, 1.4 * f, .8 * f, 14).rotateZ(Math.PI / 2), M('#1f1f1f'), x + sx * 3 * f, y + 1.4 * f, z + sz * f); }
 
-  // sunflower field past the barn (out of the tee view): 5-8 ft sunflowers along its edge, crop surface behind
-  { const E = CG.field, pts = [];
-    for (let yf = E[0][1] + 2; yf < E[1][1]; yf += 3) for (let xf = E[2][0] + 2; xf < E[0][0]; xf += 3) pts.push([xf + (rnd() - .5) * 1.2, yf + (rnd() - .5) * 1.2]);
+  // a small sunflower garden right behind the well (5-8 ft flowers), and a cornfield farther back
+  { const E = CG.patch, pts = [];
+    for (let yf = E.c[1] - E.l / 2; yf < E.c[1] + E.l / 2; yf += 2.6) for (let xf = E.c[0] - E.w / 2; xf < E.c[0] + E.w / 2; xf += 2.6) pts.push([xf + (rnd() - .5) * 1.2, yf + (rnd() - .5) * 1.2]);
     const stem = new THREE.InstancedMesh(new THREE.CylinderGeometry(.03, .04, 1, 5).translate(0, .5, 0), M('#4f7a2a'), pts.length);
     const head = new THREE.InstancedMesh(new THREE.CylinderGeometry(.32, .32, .08, 12).rotateX(Math.PI / 2 - .3), M('#f2b51c', .6), pts.length);
+    const leafG = new THREE.InstancedMesh(new THREE.SphereGeometry(.35, 6, 4).scale(1, .5, 1), M('#5b8a2e', .8), pts.length);
     const mt = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), pv = new THREE.Vector3(), UPV = new THREE.Vector3(0, 1, 0);
+    const toHouse = Math.atan2(CG.house.c[0] - E.c[0], CG.house.c[1] - E.c[1]);   // the faces turn toward the farmhouse
     pts.forEach(([xf, yf], k) => { const [x, y, z] = at(xf, yf), ht = (5 + rnd() * 3) * f;
       s.set(1, ht, 1); pv.set(x, y, z); mt.compose(pv, q.identity(), s); stem.setMatrixAt(k, mt);
-      const hs = .8 + rnd() * .4; s.set(hs, hs, hs); pv.set(x, y + ht, z); q.setFromAxisAngle(UPV, (rnd() - .5) * .5); mt.compose(pv, q, s); head.setMatrixAt(k, mt); });
-    head.castShadow = true; g.add(stem, head); }
+      s.set(1, 1, 1); pv.set(x, y + ht * .45, z); mt.compose(pv, q.identity(), s); leafG.setMatrixAt(k, mt);
+      const hs = .8 + rnd() * .4; s.set(hs, hs, hs); pv.set(x, y + ht, z); q.setFromAxisAngle(UPV, Math.PI - toHouse + (rnd() - .5) * .6); mt.compose(pv, q, s); head.setMatrixAt(k, mt); });
+    head.castShadow = true; g.add(stem, leafG, head);
+    const corn = [], cm = M('#9fa443', .9);
+    for (let xf = -325; xf < -260; xf += 3) for (let yf = 600; yf < 830; yf += 3.5) corn.push([xf, yf]);
+    const cg = new THREE.InstancedMesh(new THREE.BoxGeometry(.5, 1, .5).translate(0, .5, 0), cm, corn.length);
+    corn.forEach(([xf, yf], k) => { const [x, y, z] = at(xf, yf); s.set(1, (6.5 + rnd()) * f, 1); pv.set(x, y, z); mt.compose(pv, q.identity(), s); cg.setMatrixAt(k, mt); });
+    cg.receiveShadow = true; g.add(cg); }
 
   // animals in the pasture: cows (~8 ft long), a horse, sheep
   for (const [kind, ax, ay, ry] of CG.animals) {
@@ -285,16 +344,22 @@ function cgScenery(Hd, trees) {
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) p(new THREE.BoxGeometry(.45 * f, Ht * .5 * f, .45 * f), body, sx * L * .12, Ht * .25, sz * L * .27);
   }
 
-  // trees: trunk with a cluster of leafy balls (canopy matches the collider); the stand is bushy and dense
-  const trunkM = M('#5a4430'), leafA = M('#3f6a2a'), leafB = M('#557f34'), leafC = M('#2f5a24');
-  for (const T of trees) {
-    put(new THREE.CylinderGeometry(.03 * T.sc + .08, .045 * T.sc + .12, T.sc * .66, 8), trunkM, T.x, T.y + T.sc * .33, T.z);
-    const R = .33 * T.rx, cy = T.y + .64 * T.sc;
-    put(new THREE.SphereGeometry(R * .8, 12, 9), leafA, T.x, cy, T.z);
-    for (let k = 0; k < 6; k++) { const a = k * 1.047 + T.x; put(new THREE.SphereGeometry(R * (.5 + .1 * (k % 2)), 10, 8), [leafA, leafB, leafC][k % 3], T.x + Math.cos(a) * R * .6, cy + (k % 3 - 1) * R * .3, T.z + Math.sin(a) * R * .6); }
-  }
-  // flowering shrubs along the front of the stand (pink, like the picture)
-  for (let k = 0; k < 9; k++) { const [x, y, z] = at(-14 + (k % 3) * 3, 38 + k * 2.2); put(new THREE.SphereGeometry(1.8 * f, 8, 6), M(k % 3 ? '#d9508c' : '#3f6a2a', .8), x, y + 1.4 * f, z); }
+  // trees: the same leaf-card canopies and bark as the forest courses, one instanced mesh each; bushes fill the hedge between them
+  { const mt = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), pv = new THREE.Vector3(), UPV = new THREE.Vector3(0, 1, 0), col = new THREE.Color();
+    const can = new THREE.InstancedMesh(CANOPY.round, leafMat, trees.length), tr = new THREE.InstancedMesh(trunkGeo, barkMat, trees.length);
+    trees.forEach((T, k) => { q.setFromAxisAngle(UPV, rnd() * 6.3); s.set(T.rx, T.sc, T.rx); pv.set(T.x, T.y - .2, T.z); mt.compose(pv, q, s); can.setMatrixAt(k, mt);
+      s.set(T.sc * 1.4, T.sc, T.sc * 1.4); mt.compose(pv, q, s); tr.setMatrixAt(k, mt); can.setColorAt(k, col.setRGB(.95 + rnd() * .2, 1 + rnd() * .15, .8 + rnd() * .2)); });
+    can.castShadow = can.receiveShadow = true; can.customDepthMaterial = leafDepth; tr.castShadow = tr.receiveShadow = true; g.add(can, tr);
+    const B = CG.bushList(), bg = CANOPY.round.clone().translate(0, -.38, 0), bm = new THREE.InstancedMesh(bg, leafMat, B.length);
+    B.forEach(([xf, yf, sp, h], k) => { const [x, y, z] = at(xf, yf); q.setFromAxisAngle(UPV, rnd() * 6.3); s.set(sp * 2 / FT, h / .52 / FT, sp * 2 / FT); pv.set(x, y - .1, z); mt.compose(pv, q, s); bm.setMatrixAt(k, mt);
+      bm.setColorAt(k, col.setRGB(.8 + rnd() * .2, .95 + rnd() * .1, .7)); });
+    bm.castShadow = bm.receiveShadow = true; bm.customDepthMaterial = leafDepth; g.add(bm); }
+  // grass tufts along the dirt edges and the lawns (Poly Haven grass_medium_01, CC0)
+  if (MODELS.grass_medium_01) { const parts = MODELS.grass_medium_01.filter(p => p.tris < 700 && p.h > .07);
+    g.add(scatter(parts, 1400, () => { const i = Math.floor(rnd() * LP.length), [x0, z0] = LP[i], yf = ly(i), side = rnd() < .5 ? -1 : 1;
+      const [ax, az] = LP[Math.max(0, i - 1)], [bx, bz] = LP[Math.min(LP.length - 1, i + 1)], dx = bx - ax, dz = bz - az, L = Math.hypot(dx, dz) || 1;
+      const o = (side < 0 ? CG.halfL(yf) : CG.halfR(yf)) + .5 + rnd() * 2.2, x = x0 - dz / L * o * f * -side * -1, z = z0 + dx / L * o * f * side;
+      return { x, y: hAt(x, z) - .02, z, s: 1.6 + rnd() * 1.6 }; }, {})); }
   // wishing well behind the trees: stone ring, two posts, little shingled roof (the basket stands above it), flowers
   { const [x, z] = CG.anchors.well, y = hAt(x, z), W = CG.well;
     put(new THREE.CylinderGeometry(W.r * f, W.r * f * 1.05, W.wallH * f, 20), M('#8d887a'), x, y + W.wallH * f / 2, z);
@@ -302,7 +367,7 @@ function cgScenery(Hd, trees) {
     const r = put(new THREE.CylinderGeometry(0, 1, 1, 4, 1).rotateY(Math.PI / 4), M('#5a4330'), x, y + W.roofY * f, z); r.scale.set(W.roofW * f * .75, W.roofH * f, W.roofW * f * .75);
     for (let k = 0; k < 10; k++) { const a = k * .63; put(new THREE.SphereGeometry(.18, 8, 6), M(k % 2 ? '#e86a9a' : '#f5f0f5'), x + Math.cos(a) * (W.r + 1.2) * f, y + .15, z + Math.sin(a) * (W.r + 1.2) * f); } }
   // tee sign: wooden post and board, stones and yellow flowers
-  { const [x, y, z] = at(-8, -304); put(new THREE.BoxGeometry(.3 * f, 4 * f, .3 * f), M('#5c4630'), x, y + 2 * f, z);
+  { const [x, y, z] = at(-12, -6); put(new THREE.BoxGeometry(.3 * f, 4 * f, .3 * f), M('#5c4630'), x, y + 2 * f, z);
     put(new THREE.BoxGeometry(3.2 * f, 2 * f, .3 * f), M('#6b5038'), x, y + 3.6 * f, z);
     for (let k = 0; k < 6; k++) put(new THREE.SphereGeometry(.35 * f, 6, 5), M('#f5c518', .7), x + (k - 2.5) * .7 * f, y + .4 * f, z + .8 * f); }
   return g;
