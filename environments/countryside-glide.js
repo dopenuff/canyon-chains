@@ -17,10 +17,11 @@ const cgP = (x, y) => [x / FT, -y / FT];
 const CG = {
   tee: [0, -300], basket: [-12, 415], spot: [0, 0],          // spot = where a good drive lands (the picture view)
   // lane: straight out past the barn, a slight left, then it bends right behind the tractor toward the farmhouse
-  road: [[0, -315], [0, -300], [-18, -225], [8, -150], [-6, -75], [0, -20], [0, 0], [-3, 18], [-6, 38], [-4, 56], [6, 74], [24, 90], [50, 106], [90, 120], [150, 130], [210, 136], [260, 139]],
+  road: [[0, -315], [0, -300], [-18, -225], [8, -150], [-6, -75], [0, -20], [0, 0], [-3, 12], [-6, 24], [-4, 38], [1, 52], [16, 66], [38, 82], [66, 96], [104, 108], [150, 118], [210, 126], [260, 130]],
   roadW: 14, shoulder: 6,
+  yard: 32,                                   // ft: the packed yard in front of the barn doors, narrowing into the lane by the tractor
   // tractor parked on the right half of the lane, loader toward the tee; a 7 ft gap between it and the fence
-  tractor: { c: [5, 44], w: 6.5, l: 17, h: 9, k: 1.2 },   // k: scale (rear tires ~5.8 ft, as tall as the player; cab ~11 ft)
+  tractor: { c: [0, 50], w: 6.5, l: 17, h: 9, k: 1.2 },   // k: scale (rear tires ~5.8 ft, as tall as the player; cab ~11 ft)
   // rail fence with lantern posts: hugs the right of the lane, then follows it east past the pasture
   fence: [[20, -320], [2, -225], [26, -150], [12, -75], [15, -20], [15, 20], [16.8, 44], [18, 60], [26, 74], [44, 90], [70, 104], [105, 114], [150, 122], [210, 128], [330, 134]],
   fenceH: 4,
@@ -32,10 +33,10 @@ const CG = {
   barn: { c: [-36, -9], w: 48, l: 72, wall: 16, ridge: 42 },      // long side along the lane; doors on the east wall by the tee
   bales: [[-62, 36], [-68, 46], [-58, 50]],
   field: [[-42, 372], [-42, 520], [-260, 520], [-260, 372]],     // sunflowers behind the tree line, left of the well (OB)
-  house: { c: [110, 265], w: 44, l: 32, wall: 20, ridge: 32 },   // on a rise, porch facing the lane (south)
-  rise: { c: [110, 275], r: 55, h: 6 },                          // m: the knoll under the farmhouse
-  pickup: { c: [70, 215], w: 6.7, l: 19, h: 6.3 },
-  animals: [['cow', 38, 14, .4], ['sheep', 30, 44, -.6], ['horse', 52, 66, .9], ['cow', 120, 70, -1.2], ['sheep', 90, 40, 1.4], ['cow', 55, -40, 2.2]],
+  house: { c: [100, 222], w: 44, l: 32, wall: 20, ridge: 32 },   // on a rise, porch facing the lane (south)
+  rise: { c: [100, 230], r: 55, h: 6 },                          // m: the knoll under the farmhouse
+  pickup: { c: [140, 206], w: 6.7, l: 19, h: 6.3 },
+  animals: [['cow', 40, 4, .4], ['sheep', 30, 30, -.6], ['horse', 58, 60, .9], ['cow', 120, 70, -1.2], ['sheep', 90, 40, 1.4], ['cow', 55, -40, 2.2]],
   well: { r: 2.7, wallH: 2.5, roofY: 4.6, roofH: 1.2, roofW: 7.5 },
   basketLift: 1.3,                                                 // m: the basket stands on the wishing well's roof
   hWell: 6                                                         // m: height of the level ground around the well
@@ -50,7 +51,16 @@ CG.lane = (() => {
   return c.getSpacedPoints(70).map(p => [p.x, p.z]);
 })();
 const cgInPoly = (P, x, y) => { let r = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [xi, yi] = P[i], [xj, yj] = P[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) r = !r; } return r; };
-CG.pasture = [...CG.fence, [340, 134], [340, -340], [20, -340]];   // right of / below the fence
+CG.halfW = yf => CG.roadW / 2 + (CG.yard - CG.roadW) / 2 * (1 - sst(12, 44, yf)) * sst(-70, -30, yf);   // ft
+CG.fence = (() => {   // follows the right edge of the lane, 4 ft off it, all the way to the far pasture
+  const L = CG.lane, out = [[20, -320]];
+  for (let i = 1; i < L.length - 1; i += 2) {
+    const [ax, ay] = L[i - 1], [bx, by] = L[i + 1], dx = bx - ax, dy = by - ay, n = Math.hypot(dx, dy) || 1, [x, y] = L[i], o = CG.roadW / 2 + 4 + 3 * (1 - sst(20, 50, y)) * sst(-60, -20, y);
+    if (y > -305) out.push([x + dy / n * o, y - dx / n * o]);
+  }
+  out.push([330, out[out.length - 1][1]]); return out;
+})();
+CG.pasture = [...CG.fence, [340, CG.fence[CG.fence.length - 1][1]], [340, -340], [20, -340]];   // right of / below the fence
 
 /* scenery anchors in engine meters (what the art hangs on) */
 CG.anchors = {
@@ -118,7 +128,7 @@ function cgTrees() {
 }
 
 const COUNTRYSIDE_GLIDE = {
-  name: 'Countryside Glide', par: 4, wl: -50, camHalf: 25, cam: { back: 4, up: 4.5, lookD: 16 },   // raised golf-game camera behind the thrower
+  name: 'Countryside Glide', par: 4, wl: -50, camHalf: 29, cam: { back: 5, up: 5, lookD: 16 }, sunI: 4.2, hemiI: .95, exposure: 1.25,   // raised golf-game camera behind the thrower
     // narrower camera: 60 deg across instead of 82, so the farm isn't shrunk
   tee: cgP(...CG.tee), basket: cgP(...CG.basket), line: CG.laneCoarse.concat([cgP(-12, 415)]), center: cgP(10, 60),
   bounds: [-290 / FT, 350 / FT, -560 / FT, 390 / FT], fw: (CG.roadW / 2 + CG.shoulder) / FT, greenR: 9, noDress: true, mowK: .7,
@@ -154,18 +164,19 @@ function cgScenery(Hd, trees) {
   let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 
   // lane: packed dirt, two worn wheel ruts 6 ft apart and a grassy middle strip
-  const ribbon = (a, b, m, lift) => {
+  const ribbon = (a, b, m, lift, wide) => {
     const P = CG.anchors.lane, v = [], idx = [];
     P.forEach(([x, z], i) => {
       const [ax, az] = P[Math.max(0, i - 1)], [bx, bz] = P[Math.min(P.length - 1, i + 1)], dx = bx - ax, dz = bz - az, L = Math.hypot(dx, dz) || 1;
-      for (const s of [a, b]) { const px = x - dz / L * s * f, pz = z + dx / L * s * f; v.push(px, hAt(px, pz) + lift, pz); }
+      const wk = wide ? CG.halfW(-z * FT) / (CG.roadW / 2) : 1;
+      for (const s of [a < 0 ? a * wk : a, b < 0 ? b * wk : b]) { const px = x - dz / L * s * f, pz = z + dx / L * s * f; v.push(px, hAt(px, pz) + lift, pz); }
       if (i) { const k = (i - 1) * 2; idx.push(k, k + 2, k + 1, k + 1, k + 2, k + 3); }
     });
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); geo.setIndex(idx); geo.computeVertexNormals();
     const o = new THREE.Mesh(geo, m); o.material.side = THREE.DoubleSide; o.receiveShadow = true; g.add(o);
   };
   const hw = CG.roadW / 2;
-  ribbon(-hw - 1, hw + 1, M('#7d6550'), .03); ribbon(-hw, hw, M('#8f705a'), .05);
+  ribbon(-hw - 1, hw + 1, M('#9a7656'), .03, 1); ribbon(-hw, hw, M('#b38a66'), .05, 1);
   ribbon(-3.9, -2.1, M('#6e5544'), .07); ribbon(2.1, 3.9, M('#6e5544'), .07); ribbon(-1, 1, M('#6f8a3e'), .08);
 
   // tractor: red 75 hp utility tractor with a front loader, facing the tee

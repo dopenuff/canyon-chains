@@ -28,3 +28,9 @@ Reworked Dec 23 to Daniel's first-person picture: the picture is the SECOND thro
 - Camera for this hole only: 50° across (was 82°), set a little higher behind the player (H.cam, H.camHalf). The barn sits at the left edge; turn left to see it fill the screen.
 - Tractor 44 ft ahead on the lane (about 2x a 6 ft person); the lane bends left past the barn, then right behind the tractor; the fence and lanterns hug its right side; a leafy understory under the 56 ft trees.
 - Throws from the picture spot: straight throws hit the trees (~300 ft left) or end right of them (~97 ft); hooks thrown right of the tractor that curl left end 33-80 ft from the well. The drive from the tee still lands at the spot.
+
+## v31 (Dec 23): second pass against the whole picture
+- Tractor parked on the lane 50 ft ahead. The lane bends left past the barn, then curls right behind the tractor. The yard in front of the barn widens to 32 ft, and the fence follows the lane's right edge.
+- Camera 5 m up, 5 m back, tilted about 10° down, 58° across. Brighter sunset light for this hole (H.sunI, H.hemiI, H.exposure in lighting.js).
+- Farmhouse and pickup moved back so they stop catching hooks.
+- Throws from the spot: straight throws hit the trees (~300 ft left) or end ~96 ft out; hooks right of the tractor finish 36-76 ft from the well.
