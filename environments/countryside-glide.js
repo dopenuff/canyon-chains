@@ -111,48 +111,50 @@ const COUNTRYSIDE_GLIDE = {
   }
 };
 
-/* ---------- placeholder art (ChatGPT/Codex: replace freely) ---------- */
+/* ---------- farm art: geometry anchors unchanged ---------- */
 function cgScenery(Hd, trees) {
-  const g = new THREE.Group(), M = c => new THREE.MeshStandardMaterial({ color: C(c), roughness: .85 });
-  const put = (geo, m, x, y, z, ry) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); if (ry) o.rotation.y = ry; o.castShadow = o.receiveShadow = true; g.add(o); return o; };
-  // drive: dirt ribbon with two ruts
-  const strip = (half, m, lift) => {
-    const cv = new THREE.CatmullRomCurve3(CG.anchors.road.map(([x, z]) => new THREE.Vector3(x, 0, z)), false, 'centripetal'), pts = cv.getPoints(300), v = [], idx = [];
-    pts.forEach((p, i) => {
-      const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)], dx = b.x - a.x, dz = b.z - a.z, L = Math.hypot(dx, dz) || 1;
-      for (const s of half) { const x = p.x + dz / L * s, z = p.z - dx / L * s; v.push(x, hAt(x, z) + lift, z); }
-      if (i) { const k = (i - 1) * 2; idx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); }
-    });
-    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); geo.setIndex(idx); geo.computeVertexNormals();
-    const o = new THREE.Mesh(geo, m); o.receiveShadow = true; g.add(o);
-  };
-  const hw = CG.roadW / 2 / FT;
-  strip([-hw, hw], M('#9b805b'), .06); strip([-1.1, -.75], M('#6d573f'), .09); strip([.75, 1.1], M('#6d573f'), .09);
-  // tractor
-  { const T = CG.tractor, [x, z] = CG.anchors.tractor, y = hAt(x, z), s = 1 / FT;
-    put(new THREE.BoxGeometry(T.w * s * .8, 1.4, T.l * s), M('#b3261e'), x, y + 1.3, z);
-    put(new THREE.BoxGeometry(T.w * s * .7, 1.5, T.l * s * .35), M('#efe7d6'), x, y + 2.7, z + T.l * s * .25);
-    for (const [ox, oz, r] of [[-1, -1.6, .6], [1, -1.6, .6], [-1.2, 1.4, 1.05], [1.2, 1.4, 1.05]]) put(new THREE.CylinderGeometry(r, r, .5, 18).rotateZ(Math.PI / 2), M('#262826'), x + ox * T.w * s * .45, y + r, z + oz); }
-  // fence posts and rails
-  { const A = CG.anchors.fence, post = M('#66513b');
-    for (let z = A.z0; z <= A.z1; z += 2.5) put(new THREE.BoxGeometry(.14, 1.35, .14), post, A.x, hAt(A.x, z) + .67, z);
-    for (let x = A.x; x <= A.east; x += 2.5) put(new THREE.BoxGeometry(.14, 1.35, .14), post, x, hAt(x, A.z0) + .67, A.z0);
-    for (const hy of [.5, 1.1]) { put(new THREE.BoxGeometry(.08, .12, A.z1 - A.z0), post, A.x, hAt(A.x, (A.z0 + A.z1) / 2) + hy, (A.z0 + A.z1) / 2); put(new THREE.BoxGeometry(A.east - A.x, .12, .08), post, (A.x + A.east) / 2, hAt((A.x + A.east) / 2, A.z0) + hy, A.z0); } }
-  // barn, farmhouse, pickup (boxes on their colliders)
-  const boxArt = (o, c) => put(new THREE.BoxGeometry(o.h[0] * 2, o.h[1] * 2, o.h[2] * 2), M(c), ...o.c);
-  const cl = cgColliders(); boxArt(cl[1], '#a3311f'); boxArt(cl[2], '#eee4d3'); boxArt(cl[3], '#6e7f8a');
-  // sunflower field: a flat crop block (decorative out of bounds)
-  { const F = CG.anchors.field, cx = (F[0] + F[1]) / 2, cz = (F[2] + F[3]) / 2; put(new THREE.BoxGeometry(F[1] - F[0], 2.2, F[3] - F[2]), M('#c9a92a'), cx, hAt(cx, cz) + 1.1, cz); }
-  // a few cows in the pasture, away from the throwing lanes
-  for (const [x, y] of [[90, 120], [140, 230], [70, 300]]) { const [cx, cz] = cgP(x, y); put(new THREE.BoxGeometry(.8, 1.2, 2), M('#3b3330'), cx, hAt(cx, cz) + .9, cz); }
-  // trees: trunk + canopy ball on each collider
-  const trunkM = M('#5a4430'), leafM = M('#3f6a2a');
-  for (const T of trees) { put(new THREE.CylinderGeometry(.03 * T.sc + .1, .04 * T.sc + .1, T.sc * .7, 8), trunkM, T.x, T.y + T.sc * .35, T.z); put(new THREE.SphereGeometry(.33 * T.rx, 14, 10), leafM, T.x, T.y + .64 * T.sc, T.z); }
-  // wishing well: stone ring, two posts, roof (the basket stands above it)
-  { const [x, z] = CG.anchors.well, y = hAt(x, z), W = CG.well, s = 1 / FT;
-    put(new THREE.CylinderGeometry(W.r * s, W.r * s * 1.05, W.wallH * s, 20), M('#8d887a'), x, y + W.wallH * s / 2, z);
-    for (const sx of [-1, 1]) put(new THREE.BoxGeometry(.12, W.roofY * s, .12), M('#66513b'), x + sx * W.r * s * .9, y + W.roofY * s / 2, z);
-    put(new THREE.BoxGeometry(W.roofW * s, W.roofH * s, W.roofW * s * .8), M('#4b3a2a'), x, y + W.roofY * s, z);
-    put(new THREE.CylinderGeometry(.03, .03, CG.basketLift, 8), M('#3a3f46'), x, y + CG.basketLift / 2, z); }
-  return g;
+ const g=new THREE.Group();let seed=731;const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
+ const M=(color,map)=>new THREE.MeshStandardMaterial({color:C(color),map:map||null,roughness:.88});
+ function tex(kind){const cv=document.createElement('canvas');cv.width=cv.height=512;const a=cv.getContext('2d');a.fillStyle=kind==='road'?'#a18b70':kind==='barn'?'#9b4534':kind==='roof'?'#55524c':'#b6ad98';a.fillRect(0,0,512,512);
+ for(let i=0;i<24000;i++){const x=rand()*512,y=rand()*512;a.fillStyle=rand()<.5?'rgba(30,22,12,.09)':'rgba(255,245,218,.12)';a.fillRect(x,y,kind==='road'?1+rand()*5:1+rand()*2,kind==='road'?1+rand()*3:3+rand()*38);}
+ if(kind!=='road')for(let x=0;x<512;x+=32){a.fillStyle='rgba(30,20,12,.32)';a.fillRect(x,0,2,512);a.fillStyle='rgba(255,255,230,.15)';a.fillRect(x+2,0,2,512);}
+ const t=new THREE.CanvasTexture(cv);t.encoding=THREE.sRGBEncoding;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=4;return t;}
+ const dirt=M('#ffffff',tex('road')),red=M('#ffffff',tex('barn')),roof=M('#ffffff',tex('roof')),wood=M('#ffffff',tex('wood')),cream=M('#e9e1d0'),dark=M('#292a27'),glass=new THREE.MeshStandardMaterial({color:C('#526b75'),roughness:.24,metalness:.25});
+ function put(geo,m,x,y,z,ry=0){const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.rotation.y=ry;o.castShadow=o.receiveShadow=true;g.add(o);return o;}
+ const box=(x,y,z,w,h,d,m)=>put(new THREE.BoxGeometry(w,h,d),m,x,y,z);
+ const cv=new THREE.CatmullRomCurve3(CG.anchors.road.map(([x,z])=>new THREE.Vector3(x,0,z)),false,'centripetal'),pts=cv.getPoints(450);
+ function strip(lo,hi,m,lift){const v=[],uv=[],idx=[];let dist=0;pts.forEach((p,i)=>{if(i)dist+=p.distanceTo(pts[i-1]);const a=pts[Math.max(0,i-1)],b=pts[Math.min(pts.length-1,i+1)],dx=b.x-a.x,dz=b.z-a.z,L=Math.hypot(dx,dz)||1;for(const s of [lo,hi]){const x=p.x+dz/L*s,z=p.z-dx/L*s;v.push(x,hAt(x,z)+lift,z);uv.push(s/3,dist/3);}if(i){const k=(i-1)*2;idx.push(k,k+1,k+2,k+1,k+3,k+2);}});const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(v,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));geo.setIndex(idx);geo.computeVertexNormals();m.side=THREE.DoubleSide;const o=put(geo,m,0,0,0);o.castShadow=false;}
+ const hw=CG.roadW/2/FT;strip(-hw,hw,dirt,.065);const rut=M('#8a7760',dirt.map);strip(-1.55,-.85,rut,.085);strip(.85,1.55,rut,.085);
+ // detailed crop: alpha-cutout petal and seed textures, crossed leaf silhouettes, instanced plants
+ function flowerTex(leaf){const cv=document.createElement('canvas');cv.width=cv.height=256;const a=cv.getContext('2d');if(leaf){a.translate(128,128);a.beginPath();a.moveTo(-120,0);a.bezierCurveTo(-45,-110,65,-95,120,0);a.bezierCurveTo(65,95,-45,110,-120,0);const gr=a.createLinearGradient(0,-90,0,90);gr.addColorStop(0,'#789443');gr.addColorStop(.5,'#41652a');gr.addColorStop(1,'#25491e');a.fillStyle=gr;a.fill();a.strokeStyle='#a0ae68';a.lineWidth=2;a.beginPath();a.moveTo(-120,0);a.lineTo(115,0);a.stroke();for(let i=-80;i<90;i+=20){a.beginPath();a.moveTo(i,0);a.lineTo(i+25,-45);a.moveTo(i,0);a.lineTo(i+25,45);a.stroke();}}else{a.translate(128,128);for(let j=0;j<2;j++)for(let i=0;i<30;i++){a.save();a.rotate(i*Math.PI/15+j*.1);const gr=a.createLinearGradient(0,35,0,123);gr.addColorStop(0,'#bd7210');gr.addColorStop(.45,'#f0b62b');gr.addColorStop(1,'#ffe36a');a.fillStyle=gr;a.beginPath();a.moveTo(-8,40);a.bezierCurveTo(-21,76,-12,112,0,122-j*15);a.bezierCurveTo(13,112,20,76,8,40);a.fill();a.restore();}a.fillStyle='#50351e';a.beginPath();a.arc(0,0,48,0,7);a.fill();for(let i=0;i<1700;i++){const ang=i*2.39996,r=47*Math.sqrt(i/1700);a.fillStyle=['#926437','#38281a','#c09a53','#624225'][i%4];a.beginPath();a.ellipse(Math.cos(ang)*r,Math.sin(ang)*r,1.7,.8,ang,0,7);a.fill();}}const t=new THREE.CanvasTexture(cv);t.encoding=THREE.sRGBEncoding;return t;}
+ const F=CG.anchors.field,plants=[];for(let x=F[0]+.4;x<F[1];x+=.85)for(let z=F[2]+.4;z<F[3];z+=.95)plants.push([x+(rand()-.5)*.32,z+(rand()-.5)*.32,1.35+rand()*.65]);
+ const alpha=(map)=>new THREE.MeshStandardMaterial({map,side:THREE.DoubleSide,alphaTest:.45,roughness:.85});
+ const heads=new THREE.InstancedMesh(new THREE.PlaneGeometry(.47,.47),alpha(flowerTex(false)),plants.length),leaves=new THREE.InstancedMesh(new THREE.PlaneGeometry(.6,.32),alpha(flowerTex(true)),plants.length*3),stems=new THREE.InstancedMesh(new THREE.CylinderGeometry(.018,.027,1,5).translate(0,.5,0),M('#527139'),plants.length);
+ const dummy=new THREE.Object3D();function inst(o,i,x,y,z,sx,sy,sz,rx,ry,rz){dummy.position.set(x,y,z);dummy.scale.set(sx,sy,sz);dummy.rotation.set(rx,ry,rz);dummy.updateMatrix();o.setMatrixAt(i,dummy.matrix);}
+ plants.forEach(([x,z,h],i)=>{const y=hAt(x,z),yaw=.7+(rand()-.5)*.9;inst(stems,i,x,y,z,1,h,1,0,0,0);inst(heads,i,x,y+h,z,1,1,1,-.35+rand()*.3,yaw,rand()*.5);for(let j=0;j<3;j++){const a=yaw+j*2.4;inst(leaves,i*3+j,x+Math.cos(a)*.21,y+h*(.32+j*.19),z+Math.sin(a)*.21,1,1,1,-.55,a,.25);}});g.add(stems,heads,leaves);
+ // buildings fit inside original collision volumes
+ function building(anchor,dim,wall,barn){const [x,z]=anchor,y=hAt(x,z),w=dim.w/FT,d=dim.l/FT,h=dim.h/FT,wh=h*.68,rh=h-wh;
+ box(x,y+wh/2,z,w,wh,d,wall);
+ const shape=new THREE.Shape();shape.moveTo(-w/2,0);shape.lineTo(0,rh);shape.lineTo(w/2,0);shape.closePath();const geo=new THREE.ExtrudeGeometry(shape,{depth:d,bevelEnabled:false});geo.translate(0,0,-d/2);put(geo,wall,x,y+wh,z);
+ const slope=Math.hypot(w/2,rh);for(const s of [-1,1]){const o=box(x+s*w/4,y+wh+rh/2,z,slope,.14,d,roof);o.rotation.z=-s*Math.atan2(rh,w/2);}
+ for(const s of [-1,1]){box(x+s*(w/2-.08),y+wh/2,z,.18,wh,d,cream);}
+ if(barn){const zz=z+d/2+.015;box(x,y+wh*.35,zz,w*.36,wh*.7,.035,dark);for(const s of [-1,1]){box(x+s*w*.29,y+wh*.35,zz,w*.18,wh*.7,.05,red);box(x+s*w*.29,y+wh*.35,zz+.035,w*.18,.13,.04,cream);}}
+ else{for(const s of [-1,1])for(const f of [-.3,.3]){box(x+w*f,y+wh*.58,z+s*(d/2+.025),w*.17,wh*.28,.05,cream);box(x+w*f,y+wh*.58,z+s*(d/2+.06),w*.13,wh*.23,.05,glass);}box(x,y+wh*.22,z+d/2+.04,w*.15,wh*.44,.08,wood);}
+ }
+ building(CG.anchors.barn,CG.barn,red,true);building(CG.anchors.house,CG.house,cream,false);
+ // tractor and pickup: rounded tires, hubs, glass, grille and bodywork
+ function vehicle(anchor,dim,tractor){const [x,z]=anchor,y=hAt(x,z),w=dim.w/FT,l=dim.l/FT,h=dim.h/FT,paint=M(tractor?'#a23927':'#526e79');box(x,y+h*.28,z,w*.72,h*.23,l*.95,dark);box(x,y+h*.45,z-l*.22,w*.64,h*.27,l*.48,paint);box(x,y+h*.69,z+l*.18,w*.58,h*.38,l*.36,glass);box(x,y+h*.91,z+l*.18,w*.66,h*.06,l*.4,paint);
+ for(const s of [-1,1])for(const end of [-1,1]){const r=tractor?(end===1?h*.32:h*.19):h*.23,xx=x+s*(w/2-r*.22),zz=z+end*l*.29;put(new THREE.TorusGeometry(r*.76,r*.24,9,28).rotateY(Math.PI/2),dark,xx,y+r,zz);put(new THREE.CylinderGeometry(r*.57,r*.57,r*.35,20).rotateZ(Math.PI/2),paint,xx,y+r,zz);for(let k=0;k<18;k++){const a=k*Math.PI/9;const o=box(xx,y+r+Math.cos(a)*r*.95,zz+Math.sin(a)*r*.95,r*.36,r*.09,r*.17,dark);o.rotation.x=a;}}
+ for(let i=0;i<7;i++)box(x,y+h*(.33+i*.027),z-l*.47,w*.5,.035,.035,dark);}
+ vehicle(CG.anchors.tractor,CG.tractor,true);vehicle(CG.anchors.pickup,CG.pickup,false);
+ // weathered fence following ground
+ const A=CG.anchors.fence;function fence(x0,z0,x1,z1){const n=Math.ceil(Math.hypot(x1-x0,z1-z0)/2.5);for(let i=0;i<=n;i++){const t=i/n,x=x0+(x1-x0)*t,z=z0+(z1-z0)*t,y=hAt(x,z);box(x,y+.67,z,.15,1.34,.15,wood);if(i<n){const xx=x0+(x1-x0)*(i+1)/n,zz=z0+(z1-z0)*(i+1)/n;for(const h of [.48,1.08]){const a=new THREE.Vector3(x,y+h,z),b=new THREE.Vector3(xx,hAt(xx,zz)+h,zz),o=box((x+xx)/2,(a.y+b.y)/2,(z+zz)/2,.1,.12,a.distanceTo(b),wood);o.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),b.sub(a).normalize());}}}}
+ fence(A.x,A.z0,A.x,A.z1);fence(A.x,A.z0,A.east,A.z0);
+ // irregular layered tree crowns, branches and bark, retaining original tree anchors
+ const foliage=[M('#405e2e'),M('#58783a'),M('#6e8945'),M('#354e28')];for(const T of trees){const h=T.sc,r=T.rx*.33;put(new THREE.CylinderGeometry(h*.025,h*.05,h*.65,9),wood,T.x,T.y+h*.325,T.z);for(let i=0;i<15;i++){const a=rand()*6.283,rr=Math.sqrt(rand())*r*.66,yy=T.y+h*(.54+rand()*.23),rad=r*(.28+rand()*.18);const o=put(new THREE.IcosahedronGeometry(rad,2),foliage[i%4],T.x+Math.cos(a)*rr,yy,T.z+Math.sin(a)*rr);o.scale.set(1,.75+rand()*.4,1);}}
+ // well with individually laid stones, roof and timber posts
+ {const [x,z]=CG.anchors.well,y=hAt(x,z),W=CG.well,s=1/FT;const stone=[M('#918a78'),M('#aaa18f'),M('#77776b')];for(let row=0;row<4;row++)for(let i=0;i<18;i++){const a=(i+row*.5)*Math.PI/9;const o=box(x+Math.cos(a)*W.r*s*.87,y+(row+.5)*W.wallH*s/4,z+Math.sin(a)*W.r*s*.87,.25,W.wallH*s/4-.012,.24,stone[(i+row)%3]);o.rotation.y=-a;}for(const side of [-1,1])box(x+side*W.r*s*.85,y+W.roofY*s/2,z,.12,W.roofY*s,.12,wood);for(const side of [-1,1]){const o=box(x+side*W.roofW*s*.24,y+W.roofY*s,z,W.roofW*s*.54,.10,W.roofW*s*.8,roof);o.rotation.z=-side*.24;}}
+ // cattle silhouettes, articulated bodies rather than blocks
+ for(const [xf,yf] of [[90,120],[140,230],[70,300]]){const [x,z]=cgP(xf,yf),y=hAt(x,z),hide=M('#eee6d8'),patch=M('#40352e');const body=put(new THREE.SphereGeometry(1,16,10),hide,x,y+1,z);body.scale.set(.43,.55,.95);const head=put(new THREE.SphereGeometry(.32,12,8),patch,x,y+1.1,z-.95);head.scale.set(.85,1,1.25);for(const sx of [-1,1])for(const sz of [-1,1])box(x+sx*.28,y+.42,z+sz*.55,.13,.84,.15,patch);}
+ return g;
 }
