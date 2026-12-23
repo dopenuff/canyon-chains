@@ -23,3 +23,8 @@ Reworked Dec 23 to Daniel's first-person picture: the picture is the SECOND thro
   the trees hits them. Assisted (Easy) hooks: mostly 45-75 ft; straight 65-135 ft.
 - Note: a disc is 15-20 ft up when it passes the tractor, so it is the tree stand right behind the tractor that blocks
   the straight line, not the tractor itself.
+
+## v30 (Dec 23): second-throw view rebuilt against Daniel's picture
+- Camera for this hole only: 50° across (was 82°), set a little higher behind the player (H.cam, H.camHalf). The barn sits at the left edge; turn left to see it fill the screen.
+- Tractor 44 ft ahead on the lane (about 2x a 6 ft person); the lane bends left past the barn, then right behind the tractor; the fence and lanterns hug its right side; a leafy understory under the 56 ft trees.
+- Throws from the picture spot: straight throws hit the trees (~300 ft left) or end right of them (~97 ft); hooks thrown right of the tractor that curl left end 33-80 ft from the well. The drive from the tee still lands at the spot.

@@ -17,24 +17,25 @@ const cgP = (x, y) => [x / FT, -y / FT];
 const CG = {
   tee: [0, -300], basket: [-12, 415], spot: [0, 0],          // spot = where a good drive lands (the picture view)
   // lane: straight out past the barn, a slight left, then it bends right behind the tractor toward the farmhouse
-  road: [[0, -315], [0, -300], [-6, -190], [4, -90], [0, 0], [-3, 60], [2, 115], [18, 165], [55, 205], [115, 232], [190, 248], [260, 255]],
-  roadW: 10, shoulder: 6,
+  road: [[0, -315], [0, -300], [-18, -225], [8, -150], [-6, -75], [0, -20], [0, 0], [-3, 18], [-6, 38], [-4, 56], [6, 74], [24, 90], [50, 106], [90, 120], [150, 130], [210, 136], [260, 139]],
+  roadW: 14, shoulder: 6,
   // tractor parked on the right half of the lane, loader toward the tee; a 7 ft gap between it and the fence
-  tractor: { c: [3, 62], w: 6.5, l: 17, h: 9 },
+  tractor: { c: [5, 44], w: 6.5, l: 17, h: 9, k: 1.2 },   // k: scale (rear tires ~5.8 ft, as tall as the player; cab ~11 ft)
   // rail fence with lantern posts: hugs the right of the lane, then follows it east past the pasture
-  fence: [[18, -340], [20, -200], [14, -90], [13, 60], [16.5, 112], [27, 150], [56, 186], [102, 212], [162, 231], [240, 243], [330, 250]],
+  fence: [[20, -320], [2, -225], [26, -150], [12, -75], [15, -20], [15, 20], [16.8, 44], [18, 60], [26, 74], [44, 90], [70, 104], [105, 114], [150, 122], [210, 128], [330, 134]],
   fenceH: 4,
   // the thick stand of trees inside the bend that hides the basket, and woods closing the left side
-  stand: [[-58, 178], [-28, 172], [2, 186], [-64, 222], [-34, 218], [-4, 232], [-48, 262], [-18, 268], [8, 284], [-38, 306], [-8, 318], [-26, 345]],
-  standTree: { h: 48, spread: 40 },
+  stand: [[-34, 70], [-14, 84], [2, 100], [-40, 100], [-18, 108], [10, 118], [-28, 128], [-4, 134], [-36, 160], [-14, 170], [-30, 205], [-12, 230], [-28, 262], [-10, 290], [-24, 320], [-14, 350]],
+  bushes: [[-30, 76], [-14, 86], [2, 94], [-24, 98], [-44, 84], [14, 108]], bushTree: { h: 24, spread: 26 },   // leafy understory: the stand reads as a wall of green
+  standTree: { h: 56, spread: 42 },          // ~10x the player's height
   woods: [], margins: [],
-  barn: { c: [-32, 12], w: 40, l: 60, wall: 14, ridge: 36 },      // long side along the lane; doors on the east wall by the tee
-  bales: [[-20, 58], [-26, 66], [-18, 70]],
+  barn: { c: [-36, -9], w: 48, l: 72, wall: 16, ridge: 42 },      // long side along the lane; doors on the east wall by the tee
+  bales: [[-62, 36], [-68, 46], [-58, 50]],
   field: [[-42, 372], [-42, 520], [-260, 520], [-260, 372]],     // sunflowers behind the tree line, left of the well (OB)
-  house: { c: [150, 335], w: 44, l: 32, wall: 20, ridge: 32 },   // on a rise, porch facing the lane (south)
-  rise: { c: [150, 345], r: 55, h: 6 },                          // m: the knoll under the farmhouse
-  pickup: { c: [108, 285], w: 6.7, l: 19, h: 6.3 },
-  animals: [['cow', 48, 62, .4], ['cow', 70, 30, 2.2], ['sheep', 40, 120, -.6], ['horse', 75, 150, .9], ['cow', 140, 170, -1.2], ['sheep', 110, 120, 1.4]],
+  house: { c: [110, 265], w: 44, l: 32, wall: 20, ridge: 32 },   // on a rise, porch facing the lane (south)
+  rise: { c: [110, 275], r: 55, h: 6 },                          // m: the knoll under the farmhouse
+  pickup: { c: [70, 215], w: 6.7, l: 19, h: 6.3 },
+  animals: [['cow', 38, 14, .4], ['sheep', 30, 44, -.6], ['horse', 52, 66, .9], ['cow', 120, 70, -1.2], ['sheep', 90, 40, 1.4], ['cow', 55, -40, 2.2]],
   well: { r: 2.7, wallH: 2.5, roofY: 4.6, roofH: 1.2, roofW: 7.5 },
   basketLift: 1.3,                                                 // m: the basket stands on the wishing well's roof
   hWell: 6                                                         // m: height of the level ground around the well
@@ -49,7 +50,7 @@ CG.lane = (() => {
   return c.getSpacedPoints(70).map(p => [p.x, p.z]);
 })();
 const cgInPoly = (P, x, y) => { let r = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [xi, yi] = P[i], [xj, yj] = P[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) r = !r; } return r; };
-CG.pasture = [...CG.fence, [340, 250], [340, -360], [18, -360]];   // right of / below the fence
+CG.pasture = [...CG.fence, [340, 134], [340, -340], [20, -340]];   // right of / below the fence
 
 /* scenery anchors in engine meters (what the art hangs on) */
 CG.anchors = {
@@ -86,9 +87,10 @@ function cgBox(cx, cy, w, l, h, y0) { // footprint in feet (w along x, l along y
 }
 function cgColliders() {
   const out = [], T = CG.tractor, B = CG.barn, Hs = CG.house, Pk = CG.pickup;
-  out.push(cgBox(T.c[0], T.c[1] + 1.5, T.w, 14, 5.2));                        // body, wheels and hood (loader faces the tee)
-  out.push(cgBox(T.c[0], T.c[1] + 4, 5, 5, 9));                               // cab
-  out.push(cgBox(T.c[0], T.c[1] - 7.2, 7.5, 2.6, 2.6));                       // loader bucket
+  const k = T.k || 1;
+  out.push(cgBox(T.c[0], T.c[1] + 1.5 * k, T.w * k, 14 * k, 5.2 * k));            // body, wheels and hood (loader faces the tee)
+  out.push(cgBox(T.c[0], T.c[1] + 4 * k, 5 * k, 5 * k, 9.2 * k));                 // cab
+  out.push(cgBox(T.c[0], T.c[1] - 7.2 * k, 7.5 * k, 2.6 * k, 2.6 * k));           // loader bucket
   out.push(cgBox(B.c[0], B.c[1], B.w, B.l, B.wall));                          // barn walls
   out.push(cgBox(B.c[0], B.c[1], B.w * .7, B.l, (B.ridge - B.wall) * .8, B.wall)); // barn roof
   out.push(cgBox(Hs.c[0], Hs.c[1], Hs.w, Hs.l, Hs.wall));
@@ -108,14 +110,16 @@ function cgTrees() {
   const add = (x, z, sc, rx) => { const T = { x, y: hAt(x, z), z, sc, rx, kind: 'round' }; TREES.push(T); const k = treeKey(x, z); if (!TGRID.has(k)) TGRID.set(k, []); TGRID.get(k).push(T); return T; };
   const S = CG.standTree, out = [], v = (x, z) => .9 + .2 * Math.abs(Math.sin(x * 3.1 + z * 1.7));
   for (const [x, z] of CG.anchors.stand) out.push(add(x, z, S.h / FT * v(x, z), S.spread / FT / .66));
+  for (const [xf, yf] of CG.bushes) { const [x, z] = cgP(xf, yf); out.push(add(x, z, CG.bushTree.h / FT * v(x, z), CG.bushTree.spread / FT / .66)); }
   for (const [x, z] of CG.anchors.woods) out.push(add(x, z, 55 / FT * v(x, z), 44 / FT / .66));
   for (const [x, z] of CG.anchors.margins) out.push(add(x, z, 62 / FT * v(x, z), 48 / FT / .66));
-  out.push(add(...cgP(-40, 62), 50 / FT, 44 / FT / .66));   // the shade tree hanging over the barn
+  out.push(add(...cgP(-46, 44), 52 / FT, 44 / FT / .66));   // the shade tree behind the barn's corner
   return out;
 }
 
 const COUNTRYSIDE_GLIDE = {
-  name: 'Countryside Glide', par: 4, wl: -50,
+  name: 'Countryside Glide', par: 4, wl: -50, camHalf: 25, cam: { back: 4, up: 4.5, lookD: 16 },   // raised golf-game camera behind the thrower
+    // narrower camera: 60 deg across instead of 82, so the farm isn't shrunk
   tee: cgP(...CG.tee), basket: cgP(...CG.basket), line: CG.laneCoarse.concat([cgP(-12, 415)]), center: cgP(10, 60),
   bounds: [-290 / FT, 350 / FT, -560 / FT, 390 / FT], fw: (CG.roadW / 2 + CG.shoulder) / FT, greenR: 9, noDress: true, mowK: .7,
   obAt: cgOB, basketLift: CG.basketLift, traps: [], beams: [], falls: [],
@@ -167,7 +171,7 @@ function cgScenery(Hd, trees) {
   // tractor: red 75 hp utility tractor with a front loader, facing the tee
   { const T = CG.tractor, [x, y, z] = at(...T.c), o = M('#c8241c', .5), blk = M('#222423', .9),
       gl = new THREE.MeshStandardMaterial({ color: C('#9fb7c4'), roughness: .15, metalness: .3, transparent: true, opacity: .55 });
-    const tg = new THREE.Group(); tg.position.set(x, y, z); tg.rotation.y = Math.PI; g.add(tg);
+    const tg = new THREE.Group(); tg.position.set(x, y, z); tg.rotation.y = Math.PI; tg.scale.setScalar(T.k || 1); g.add(tg);
     const p = (geo, m, px, py, pz) => { const q = new THREE.Mesh(geo, m); q.position.set(px * f, py * f, -pz * f); q.castShadow = true; tg.add(q); return q; };
     for (const sx of [-1, 1]) {
       p(new THREE.CylinderGeometry(2.4 * f, 2.4 * f, 1.4 * f, 22).rotateZ(Math.PI / 2), blk, sx * 2.6, 2.4, -3.2);   // rear tire 4.8 ft
@@ -279,7 +283,7 @@ function cgScenery(Hd, trees) {
     for (let k = 0; k < 6; k++) { const a = k * 1.047 + T.x; put(new THREE.SphereGeometry(R * (.5 + .1 * (k % 2)), 10, 8), [leafA, leafB, leafC][k % 3], T.x + Math.cos(a) * R * .6, cy + (k % 3 - 1) * R * .3, T.z + Math.sin(a) * R * .6); }
   }
   // flowering shrubs along the front of the stand (pink, like the picture)
-  for (let k = 0; k < 9; k++) { const [x, y, z] = at(-50 + k * 7, 160 + (k % 2) * 4); put(new THREE.SphereGeometry(1.8 * f, 8, 6), M(k % 3 ? '#d9508c' : '#3f6a2a', .8), x, y + 1.4 * f, z); }
+  for (let k = 0; k < 9; k++) { const [x, y, z] = at(-14 + (k % 3) * 3, 38 + k * 2.2); put(new THREE.SphereGeometry(1.8 * f, 8, 6), M(k % 3 ? '#d9508c' : '#3f6a2a', .8), x, y + 1.4 * f, z); }
   // wishing well behind the trees: stone ring, two posts, little shingled roof (the basket stands above it), flowers
   { const [x, z] = CG.anchors.well, y = hAt(x, z), W = CG.well;
     put(new THREE.CylinderGeometry(W.r * f, W.r * f * 1.05, W.wallH * f, 20), M('#8d887a'), x, y + W.wallH * f / 2, z);

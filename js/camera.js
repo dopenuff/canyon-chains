@@ -29,9 +29,10 @@ function updateCamera() {
     if (Math.abs(camera.fov - baseFov) > .05) { camera.fov += (baseFov - camera.fov) * .1; camera.updateProjectionMatrix(); }
     const f = fwd(S.heading); camDir.copy(f);
     const base = new THREE.Vector3(S.lie.x, S.lie.y, S.lie.z);
-    want = base.clone().addScaledVector(f, H.edge ? -.25 : -1.7).addScaledVector(new THREE.Vector3(-f.z, 0, f.x), H.edge ? .1 : .35); want.y = S.lie.y + 1.75;
+    const CV = H.cam || {};   // a hole can raise and pull back the aim camera, golf-game style (H.cam = { back, up, lookD } in m)
+    want = base.clone().addScaledVector(f, H.edge ? -.25 : -(CV.back || 1.7)).addScaledVector(new THREE.Vector3(-f.z, 0, f.x), H.edge ? .1 : .35); want.y = S.lie.y + (CV.up || 1.75);
     // look along your aim at eye level; follow the slope a little, but never tilt up at cliffs behind the basket
-    const D = clamp(distToBasket(), 12, 60), t = base.clone().addScaledVector(f, D);
+    const D = CV.lookD || clamp(distToBasket(), 12, 60), t = base.clone().addScaledVector(f, D);
     look = new THREE.Vector3(t.x, S.lie.y + 1.5 + clamp(hAt(t.x, t.z) - S.lie.y, -12, 4) * .5 + Math.tan(S.pitch) * D, t.z);
     want = safeCam(want, base.clone().add(new THREE.Vector3(0, 1.6, 0)));
   }
@@ -52,7 +53,7 @@ function resize() {
   $("wrap").style.height = innerHeight + "px";
   const w = innerWidth, h = innerHeight;
   renderer.setPixelRatio(pixelRatio);
-  renderer.setSize(w, h, false); camera.aspect = w / h; baseFov = camera.aspect >= 1 ? clamp(2 * Math.atan(Math.tan(41 * Math.PI / 180) / camera.aspect) * 180 / Math.PI, 40, 60) : Math.min(80, Math.max(55, 2 * Math.atan(Math.tan(27 * Math.PI / 180) / camera.aspect) * 180 / Math.PI));
+  renderer.setSize(w, h, false); camera.aspect = w / h; baseFov = camera.aspect >= 1 ? clamp(2 * Math.atan(Math.tan(((typeof H !== 'undefined' && H && H.camHalf) || 41) * Math.PI / 180) / camera.aspect) * 180 / Math.PI, (typeof H !== 'undefined' && H && H.camHalf) ? 20 : 40, 60) : Math.min(80, Math.max(55, 2 * Math.atan(Math.tan(27 * Math.PI / 180) / camera.aspect) * 180 / Math.PI));
   document.body.classList.toggle('portrait', camera.aspect < 1); $('rot').hidden = camera.aspect >= 1 || rotDismissed; camera.fov = baseFov; camera.updateProjectionMatrix();
   if (composer) { composer.setPixelRatio(pixelRatio); composer.setSize(w, h); composer.passes[2].uniforms.uAspect.value = w / h; bloom.resolution.set(w / 2, h / 2); }
   const dpr = Math.min(devicePixelRatio, 2); pad.width = w * dpr; pad.height = h * dpr; pad.style.width = w + 'px'; pad.style.height = h + 'px';
