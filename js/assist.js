@@ -43,8 +43,9 @@ function assistedLaunch(power, rawBank, hMul, shake) {
   const C0 = carry(power, la), D = C0.D, Dft = D * FT;
   // the distance to aim for: the hole, or as far as this angle can go when the hole is out of reach
   // a putt must pass through the chains, not land at the foot of the pole, so its target is a little past the basket
-  // (PUTT_OVER): the right putt carries past the hole if it misses (Daniel: the putter overthrows its target)
-  const putt = distToBasket() < PUTT_RANGE, Dt = Math.min(distToBasket() + (putt ? PUTT_OVER : 0), power >= .99 ? D : carry(1, throwLA(1)).D);
+  // (PUTT_OVER): the right putt carries past the hole if it misses (Daniel: the putter overthrows its target).
+  // A raised basket (on a well roof) needs a lofted putt that carries farther again.
+  const putt = distToBasket() < PUTT_RANGE, Dt = Math.min(distToBasket() + (putt ? PUTT_OVER + 2.5 * (H.basketLift || 0) : 0), power >= .99 ? D : carry(1, throwLA(1)).D);
   let q = throwQuality(D, Dt, shake, rawBank, power);
   // putting raises the odds a second way: a crosshair lined up right on the chains (within a few degrees)
   let badAim = false;
