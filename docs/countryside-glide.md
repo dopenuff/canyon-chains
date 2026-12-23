@@ -1,6 +1,6 @@
 # Countryside Glide: layout and test results (issue #4)
 
-Course key `glide` ("Countryside Glide · NEW TEST · par 4" in the menu). Code: `environments/countryside-glide.js`.
+Course key `farm` ("Countryside Glide · par 4 · farm" in the menu; it replaced the old Sunflower Farm hole). Code: `environments/countryside-glide.js`.
 
 - **Gameplay geometry and colliders** (Claude): the `CG` object (in feet, x = east, y = north from the tee), `cgOB`, `cgColliders`, `cgTrees`. Changing any of it needs a re-test.
 - **Placeholder art** (ChatGPT/Codex): `cgScenery()`. Replace it freely and hang the models on `CG.anchors` (meters). The colliders don't read the art.
