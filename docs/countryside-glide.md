@@ -1,48 +1,26 @@
-# Countryside Glide: layout and test results (issue #4)
+# Countryside Glide (par 4, farm) — layout notes
 
-Course key `farm` ("Countryside Glide · par 4 · farm" in the menu; it replaced the old Sunflower Farm hole). Code: `environments/countryside-glide.js`.
+Reworked Dec 23 to Daniel's concept picture and reference photos. Geometry and colliders live in
+`environments/countryside-glide.js` (CG, in feet: x = right, y = forward from the tee). The art in
+`cgScenery()` is placeholder at real-world sizes and can be replaced freely; keep each object on its anchor.
 
-- **Gameplay geometry and colliders** (Claude): the `CG` object (in feet, x = east, y = north from the tee), `cgOB`, `cgColliders`, `cgTrees`. Changing any of it needs a re-test.
-- **Placeholder art** (ChatGPT/Codex): `cgScenery()`. Replace it freely and hang the models on `CG.anchors` (meters). The colliders don't read the art.
+## Real sizes used
+- Farm lane 10 ft wide, two wheel ruts 6 ft apart, grass middle (sources: TractorByNet gravel drive threads)
+- Tractor (75 hp utility, e.g. Mahindra mPower 75): ~13.5 ft long, 17 ft with loader, 6.5 ft wide, 9 ft to the cab roof, rear tires ~4.8 ft (tractordata.com)
+- Barn: gambrel 40 x 60 ft, 14 ft walls, 36 ft ridge (barnyard.com gambrel series sizes)
+- Fence: 3-rail, ~4 ft, posts every 10 ft (dimensions.com)
+- Oaks 60-90 ft tall, canopy 50-70 ft; farmhouse 40 x 30 ft, two storeys with a porch
 
-![top-down](countryside-glide-top-down.png)
+## Layout
+- Lane: S-bend (left past the barn, right past the tractor, left again), then carries on right to the farmhouse.
+- Well/basket at (-10, 672), tucked back left of the lane's last turn; basket raised 1.3 m on the well roof.
+- Tractor at (22, 425) on the grass right of the lane; 7 ft gap to the pasture fence.
+- Row of four oaks from (8, 470) to (-42, 652) blocks the straight line and the line left of the tractor.
+- Sunflower field edge angles away left from (-70, 120) to (-150, 690): OB. Pasture right of the fence: OB.
+- Terrain: the lane dips through a hollow and over a low rise (~±8 ft); hills rise 20-40 ft on both sides.
 
-## Final coordinates (feet)
-| Item | Value |
-|---|---|
-| Tee / basket | (0, 0) / (85, 710); straight line 715 ft |
-| Road centerline | (0,0) (-5,180) (-20,285) (-38,370) (-65,420) (-65,470) (-35,530) (10,590) (50,650) (85,710); 764 ft long, 24 ft wide + 6 ft shoulders |
-| Tractor | center (0, 370), 11 W x 18 L x 11 H (solid box) |
-| Pasture fence | x = 12 from y = -40 to 400, then east along y = 400 to x = 260; 4.4 ft high (solid) |
-| Gap | 6.5 ft between the tractor's right side (x = 5.5) and the fence (x = 12) |
-| Fencerow trees | x = 28 at y = 318 to 403 (every 17 ft), and y = 406 at x = 50 to 122; 34 ft tall, 30 ft canopy, foliage from about 7 ft up |
-| Tree screen (inside the bend) | (-28,412) (-16,430) (-40,432); 34 ft tall, 28 ft canopy |
-| Trees on the gap-to-green line | (48,540) (60,515); 34 ft tall, 30 ft canopy |
-| Barn | center (-85, 30), 60 x 100 ft, 34 ft high (solid) |
-| Sunflower field | x -260 to -95, y 100 to 550: out of bounds |
-| Pasture | x 12 to 260, y -40 to 400: out of bounds |
-| Property margin | more than 210 ft from the drive (and more than 120 ft from the well): out of bounds |
-| Farmhouse / pickup | (130,740) 45 x 35 x 24 ft / (128,676) 7 x 17 x 6 ft (solid) |
-| Wishing well | stone ring 5.4 ft across, 2.5 ft high; roof 7.5 ft square at 4.6 ft (solid). The basket stands 1.3 m (4.3 ft) up, so its chains sit above the roof. |
-
-## Simulated throws (real engine physics, Easy assist unless noted; 10 throws each)
-| Throw | Result |
-|---|---|
-| Tee, full driver up the left (normal) | lands around (-35, 385), 330-350 ft from the basket |
-| Tee, 80% driver to the right (setup) | lands around (8, 320), 395-405 ft out; 1 of 10 rolled OB into the pasture |
-| Setup spot, straight through the gap | 7 of 10 blocked by the trees past the gap, 3 of 10 about 85 ft away |
-| Setup spot, small hook through the gap (bend 0.6) | 40-80 ft away; 1-2 of 10 hit the tractor or trees |
-| Setup spot, full hook through the gap (bend 1.0) | 7 of 10 land 31-39 ft from the chains (birdie putt); 3 of 10 clip the tractor or trees |
-| Setup spot, aimed at the basket over the fence | blocked by the fencerow, ends OB in the pasture |
-| Setup spot, lofted high over the tractor (15, 25, 35 deg) | 15 deg: blocked (OB); 25 deg: about 270 ft short; 35 deg: 120-290 ft short |
-| Normal landing, straight at the basket | stopped by the tree screen, about 240 ft left |
-| Normal landing, up the drive (mid, half power) | (-65, 521), 241 ft left: approach, then putt (par 4) |
-| Normal landing, right of the screen (pure physics) | about 177-207 ft left: approach, then putt |
-| Putts at the raised basket (look up about 10 deg) | 20 ft 8/8, 35 ft 7/8, 50 ft 5-7/8; flat putts pass under the chains |
-
-So par 4 is the normal route (drive, second up the drive or right of the screen, approach, putt) and birdie 3 is the risky route (80% setup, full hook through the gap, putt). Any miss in the gap costs a stroke or more.
-
-## Limits
-- A raised basket needs a lofted putt (look up about 10 deg). The putt assist allows for it.
-- The pasture, field and margin OB have no stakes: the fence and the crop are the line. The OB check happens where the disc comes to rest.
-- No wind was tested (the hole is calm).
+## Throw tests (Dec 23, driver, from the drive landing spot (-20, 320))
+- Assist Easy, crosshair ~10° right of the well, full hook through the gap: 7 of 8 land 29-44 ft from the well.
+- Straight through the gap: out of bounds in the pasture or 73+ ft away.
+- Left of the tractor: hits the first oak and stops ~190 ft short (raw), or ends 50-100 ft away (assisted).
+- Tee drive at 85% power lands on the lane about 300 ft out.
