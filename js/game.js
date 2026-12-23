@@ -169,7 +169,7 @@ function say(big, small, ms) {
 }
 function setLie(x, z) { S.lie = { x, y: hAt(x, z), z }; }
 function startHole(i, keepState) {
-  S.hole = i; loadHole(i);
+  S.hole = i; loadHole(i); if (typeof resize === 'function') resize();   // a hole can set its own camera width (H.camHalf)
   if (!keepState) { S.strokes = 0; setLie(H.tee[0], H.tee[1]); S.prevLie = { ...S.lie }; S.heading = headingTo(S.lie.x, S.lie.z); if (H.line && H.line.length > 2) S.heading = Math.atan2(H.line[1][0] - H.tee[0], -(H.line[1][1] - H.tee[1])); S.pitch = S.pitchRef = H.pitch0 || 0; }
   else S.lie.y = hAt(S.lie.x, S.lie.z);
   mode = 'aim'; camSnap = true; resetTrail(); autoDisc(); updateHud(); snap();
