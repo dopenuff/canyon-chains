@@ -42,3 +42,11 @@ Reworked Dec 23 to Daniel's first-person picture: the picture is the SECOND thro
 - Trees 36 to 59 ft, canopy about half as wide, 3 rows behind each fence (20, 42, 64 ft) with bushes between; everything left of the road outside the barn yard, house yard and garden is woods, so each bend hides the next and corners can't be cut.
 - Tractor at (30, 312), about 2x a person; disc drawn at its real 8.4 in (H.discTrue).
 - Tests from the drive spot (15, 250): straight at the tractor hits it or the low tree behind it; right of it (heading 17-19, slight right hook, 70-75% power) reaches the right bend about 300 ft out; a hard hook left of the tractor clips the inside woods (a short layup left works). Third throw from (112, 530): heading -8 to -15 with a left hook reaches 165-215 ft from the well.
+
+## v33 (Dec 23): par, left hook, barn, light
+
+- Well moved to the end of the last curl (-70, 672), the sunflower patch right behind it from the farmhouse (-118, 640); road ends at the well.
+- Woods are solid below the crowns (T.cyl in js/world.js: branches from 4 ft up, as wide as the crown), denser (21 ft grid); a disc lying under a tree can be thrown out. Bush and fence colliders are 3-3.5 ft so a disc behind them can be thrown over.
+- Inside of the S past the tractor's left is open (x -25..50, y 432..518), so a very good hook left of the tractor can curl into the bend.
+- Full-round test bot (greedy, Easy assist, 6 rounds): 4, 4, 6, 6, 6, 6. Rounds that took the road (drive to the pad, second throw to the right bend about 190 ft out, third to the well) made par 4; second throws short into the inside corner cost 1-2 extra.
+- Barn: board texture, white trim, windows, hayloft door. Far hazy hills. Leaves darker and bloom threshold .9 (H.bloomT) so sunlit leaves don't glow.
