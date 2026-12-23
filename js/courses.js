@@ -10,6 +10,7 @@ const COURSES = {
   forest: { name: 'Forest Falls · par 5', real: FOREST_FALLS },
   snow: { name: 'Frostpine Bowl · par 4 · snow', real: FROSTPINE },
   desert: { name: 'Hoodoo Gap · par 3 · desert', real: HOODOO_GAP },
+  glide: { name: 'Countryside Glide · NEW TEST · par 4', real: COUNTRYSIDE_GLIDE },
   farm: { name: 'Sunflower Farm · par 4 · shortcut', real: SUNFLOWER_FARM },
   valley: { name: 'Horseshoe Valley · par 3', real: HV_SIZED },
   horseshoe: { name: 'Horseshoe Island · rim tee · par 3', real: HS_REAL, fantasy: TOY },

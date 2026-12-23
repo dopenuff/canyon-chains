@@ -41,3 +41,6 @@ Every push to a `chatgpt/...` branch rebuilds the site on its own (`.github/work
 ## Zones (Dec 20)
 
 `js/zones.js` paints and rules green, fairway, rough, themed traps and out of bounds on every hole (hole keys: `fw`, `greenR`, `obD`, `obLines`, `traps`, `trap`, `mowK`, `noOB`). The terrain uses `zoneMat`, a copy of `landMat` with the zone paint added after the land shader, so materials.js stays untouched. Scenery rocks and logs (shadow-casting instanced meshes from `dressing()`) get box colliders.
+
+## Countryside Glide (issue #4)
+Layout, numbers and test results: [docs/countryside-glide.md](docs/countryside-glide.md). Geometry/colliders in `environments/countryside-glide.js` (`CG`, Claude); placeholder art in `cgScenery()` (ChatGPT/Codex, replace freely).

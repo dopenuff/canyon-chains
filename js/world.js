@@ -30,7 +30,7 @@ function loadHole(i) {
   if (H.toyRoom) world.add(toyRoom(H));
   if (H.crystals) world.add(crystalField(H));
   if (H.rainbow) world.add(buildRainbow(H));
-  basketPos = new THREE.Vector3(H.basket[0], hAt(H.basket[0], H.basket[1]), H.basket[1]);
+  basketPos = new THREE.Vector3(H.basket[0], hAt(H.basket[0], H.basket[1]) + (H.basketLift || 0), H.basket[1]); // basketLift: a raised basket (on a well roof)
   world.add(buildBasket(basketPos.x, basketPos.y, basketPos.z));
   world.add(buildBeacon(basketPos));
   buildMini();
@@ -97,5 +97,5 @@ function treeHit(p, v, F) {
   }
   F.inLeaves = false;
 }
-function outOfBounds(x, z) { const b = H.bounds; return x < b[0] || x > b[1] || z < b[2] || z > b[3]; }
+function outOfBounds(x, z) { const b = H.bounds; return x < b[0] || x > b[1] || z < b[2] || z > b[3]; } // the hole's own OB shape (H.obAt) is checked where the disc comes to rest, via lieKind
 

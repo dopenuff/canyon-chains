@@ -18,8 +18,10 @@ function zoneAt(x, z, Hd) {
     const e = Math.hypot((x - tx) / rx, (z - tz) / rz) + fbm3(x * .25, 41, z * .25, 2) * .12;
     trap = Math.max(trap, 1 - sst(.85, 1.02, e));
   }
-  const noOB = Hd.noOB || Hd.island, ob = noOB ? 0 : sst(obD - .6, obD + .6, d);
-  const line = noOB ? 0 : 1 - sst(.15, .95, Math.abs(d - obD));
+  const noOB = Hd.noOB || Hd.island;
+  // a hole can define its own out-of-bounds shape (obAt): fences and crop edges are the line, so no painted line or stakes
+  const ob = noOB ? 0 : Hd.obAt ? (Hd.obAt(x, z) ? 1 : 0) : sst(obD - .6, obD + .6, d);
+  const line = noOB || Hd.obAt ? 0 : 1 - sst(.15, .95, Math.abs(d - obD));
   return { mow, trap, ob, line, rough: (1 - mow) * (1 - ob) };
 }
 function lieKind(x, z) {
@@ -59,7 +61,7 @@ function zoneAttr(geo, Hd) {
 }
 /* white stakes with red tops along the out-of-bounds line */
 function obStakes(Hd) {
-  const g = new THREE.Group(); if (Hd.noOB || Hd.island) return g;
+  const g = new THREE.Group(); if (Hd.noOB || Hd.island || Hd.obAt) return g;
   const b = Hd.bounds, obD = Hd.obD || 42, pts = [];
   for (let x = b[0]; x <= b[1]; x += 2) for (let z = b[2]; z <= b[3]; z += 2) {
     let d = polyInfo(x, z, Hd.line || [Hd.tee, Hd.basket]).d; for (const e of Hd.obLines || []) d = Math.min(d, polyInfo(x, z, e).d);
