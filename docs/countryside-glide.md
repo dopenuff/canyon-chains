@@ -57,3 +57,7 @@ Reworked Dec 23 to Daniel's first-person picture: the picture is the SECOND thro
 - The first bend past the barn is pushed out about 15 ft; the barn apron follows it. Barn roof panels fixed.
 - Tests: drive heading 4-8 at 80-90% lands by the tractor; 2R from (22,270) heading 16-20 at 75% with a slight right hook reaches the bend 3-10 ft off the road centre, about 210 ft out; the third at about 55% lands 25-35 ft from the well.
 - Look: thin soft beacon (H.beaconThin), terrain specular cut (tint.spec) so the grass no longer washes out facing the sun.
+
+## v37 (Dec 24): sharper S on every bend
+- Tractor bend about 17 ft further left, right bend about 25 ft further right, last curl tightened. Tractor moved to (44,318) to stay on the dirt about 30 ft from the right fence; the open gap inside the S and the level corridor shifted with the road.
+- Tests: drive heading 6-9 at 80-90% lands by the tractor (4-64, 310-360); right of the tractor (36,272) heading 18-22 at 70-80% with a slight right hook reaches the far side of the right bend, 213-239 ft out; left of the tractor needs a hard hook and ends at the start of the right bend, about 245 ft out; the third from the bend at 50-60% lands 2-34 ft from the well.
