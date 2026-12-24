@@ -194,23 +194,18 @@ function finish(kind) {
     say(kind === 'water' ? 'In the water' : 'Out of bounds', '+1 penalty · ' + stats, 2200);
     resultTimer = setTimeout(() => nextLie(S.lie), 2200); return;
   }
-  const g = hAt(F.p.x, F.p.z);
-  // a disc that stops on a cliff face, a high ledge or inside a rock is moved back toward the fairway (no penalty)
-  const spot = playableSpot(F.p.x, F.p.z);
-  if (spot.moved) {
-    say('Unplayable lie', 'moved back to the fairway', 2000);
-    resultTimer = setTimeout(() => nextLie(spot), 2000); return;
-  }
-  if (g > H.obH || collide(new THREE.Vector3(F.p.x, g + 1, F.p.z), .3)) {
-    S.strokes++; say('Out of bounds', 'Stuck up on the rocks · +1 penalty', 2200);
-    resultTimer = setTimeout(() => nextLie(S.lie), 2200); return;
-  }
+  // Daniel (Dec 24): no unplayable lies; only water and out of bounds cost a throw.
   if (Math.hypot(F.p.x - basketPos.x, F.p.z - basketPos.z) < 1.3) {
     S.strokes++; sfx.chains(); celebrate(S.strokes, H.par, 'Tap-in'); resultTimer = setTimeout(holeDone, 2600); return;
   }
-  const lk = lieKind(F.p.x, F.p.z);
+  if (hAt(F.p.x, F.p.z) > H.obH) {
+    S.strokes++; say('Out of bounds', '+1 penalty · ' + stats, 2200);
+    resultTimer = setTimeout(() => nextLie(S.lie), 2200); return;
+  }
+  const spot = standSpot(F.p.x, F.p.z);   // play it where it lies; a disc against a wall or rock is slid out just far enough to stand
+  const lk = lieKind(spot.x, spot.z);
   say(`${ft(thrown)} ft · ${lieName(lk)}`, (lk === 'trap' ? 'next throw goes 20% shorter · ' : '') + stats + (Math.abs(drop) > 6 ? ` · ${drop > 0 ? 'dropped' : 'climbed'} ${Math.abs(drop)} ft` : ''), 2000);
-  resultTimer = setTimeout(() => nextLie({ x: F.p.x, z: F.p.z }), 2000);
+  resultTimer = setTimeout(() => nextLie(spot), 2000);
 }
 function nearestOnLine(x, z) {
   const L = H.line || [H.tee, H.basket]; let best = null, bd = 1e9;
@@ -222,15 +217,18 @@ function nearestOnLine(x, z) {
 }
 // fairway height near a spot: the highest of the line points 15 m back, level and 15 m ahead (tiers and climbs count)
 function fairwayY(t) { return Math.max(...[-15, 0, 15].map(o => hAt(t.x + t.ux * o, t.z + t.uz * o))); }
-function lieOk(x, z, refY) {
+// nearest spot (rings out to 8 m) where a player can stand and throw: not inside a wall, rock or tree trunk, not on a cliff face, not under water
+function standOk(x, z) {
   const g = hAt(x, z);
-  return tNormal(x, z).y > .82 && g > H.wl + .3 && g - refY < 7 && !collide(new THREE.Vector3(x, g + 1, z), .4) && !collide(new THREE.Vector3(x, g + .3, z), .4);
+  return tNormal(x, z).y > .6 && g > H.wl + .3 && !collide(new THREE.Vector3(x, g + 1, z), .4) && !collide(new THREE.Vector3(x, g + .3, z), .4);
 }
-function playableSpot(x, z) {
-  const t = nearestOnLine(x, z), refY = fairwayY(t);
-  if (H.island || lieOk(x, z, refY)) return { x, z, moved: false };
-  for (let s = .05; s <= 1.0001; s += .05) { const qx = lerp(x, t.x, s), qz = lerp(z, t.z, s); if (lieOk(qx, qz, refY)) return { x: qx, z: qz, moved: true }; }
-  return { x: S.lie.x, z: S.lie.z, moved: true }; // nowhere safe nearby: throw again from the last spot
+function standSpot(x, z) {
+  if (H.island || standOk(x, z)) return { x, z };
+  for (let r = .25; r <= 8; r += .25) {
+    const n = Math.max(8, Math.round(r * 12));
+    for (let i = 0; i < n; i++) { const a = i / n * 6.2832, qx = x + Math.cos(a) * r, qz = z + Math.sin(a) * r; if (standOk(qx, qz)) return { x: qx, z: qz }; }
+  }
+  return { x, z };
 }
 function nextLie(l) {
   const cap = H.cap || 9; if (S.strokes >= cap) { S.strokes = cap; return holeDone(true); }
