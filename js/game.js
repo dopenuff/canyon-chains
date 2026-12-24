@@ -68,7 +68,7 @@ function setDisc(i) {
 }
 $('discs').innerHTML = '<div class="row">' + DISCS.map((d, i) => `<button type="button" data-i="${i}" aria-label="${d.name}"><i style="background:${d.color}"></i></button>`).join('') + '</div><div class="nm"></div>';
 $('discs').addEventListener('click', e => { const b = e.target.closest('button'); if (b && mode === 'aim') setDisc(+b.dataset.i); });
-$('face').addEventListener('click', () => { if (mode === 'aim') { S.heading = headingTo(S.lie.x, S.lie.z); S.pitch = S.pitchRef || 0; } });
+$('face').addEventListener('click', () => { if (mode === 'aim') { S.heading = headingTo(S.lie.x, S.lie.z); aimDefault(); } });
 function total() { let t = 0; S.scores.forEach((s, i) => { t += s - HOLES[i].par; }); return t; }
 function rel(t) { return t === 0 ? 'E' : t > 0 ? '+' + t : '' + t; }
 const ft = m => Math.round(m * FT);
@@ -174,7 +174,7 @@ function startHole(i, keepState) {
   if (typeof bloom !== 'undefined' && bloom) bloom.threshold = H.bloomT || .78;   // a bright hole can raise the bloom threshold so sunlit leaves don't glow   // H.discTrue: draw the disc at its real 8.4 in (21 cm) across
   if (!keepState) { S.strokes = 0; setLie(H.tee[0], H.tee[1]); S.prevLie = { ...S.lie }; S.heading = headingTo(S.lie.x, S.lie.z); if (H.line && H.line.length > 2) S.heading = Math.atan2(H.line[1][0] - H.tee[0], -(H.line[1][1] - H.tee[1])); S.pitch = S.pitchRef = H.pitch0 || 0; }
   else S.lie.y = hAt(S.lie.x, S.lie.z);
-  mode = 'aim'; camSnap = true; resetTrail(); autoDisc(); updateHud(); snap();
+  mode = 'aim'; camSnap = true; resetTrail(); autoDisc(); if (!keepState) aimDefault(); updateHud(); snap();
   if (!keepState) say(H.name, `${ft(Math.hypot(H.basket[0] - H.tee[0], H.basket[1] - H.tee[1]))} ft · ${H.tip}`, 4200);
   $('hint').textContent = hintText();
 }

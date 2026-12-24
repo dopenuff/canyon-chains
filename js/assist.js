@@ -36,6 +36,7 @@ function intendedBank(raw) { return Math.abs(raw) < STRAIGHT_BEND ? 0 : raw; }
    A hook still flies as a hook, but it lands only slightly to the side of the crosshair (12% of the distance for a
    full hook), so turning the view is how you bend it around something. Hard: no circle, the raw throw. */
 function assistedLaunch(power, rawBank, hMul, shake) {
+  S.heading = crossAim().h;   // leave toward exactly what the crosshair is on (the camera sits a little to the side)
   const d = DISCS[S.discIdx], bank = intendedBank(rawBank), bankRad = bankAngle(bank * CURVE_K), la = throwLA(power);
   const A = ASSIST[assistLvl], f = fwd(S.heading), r = { x: -f.z, z: f.x };
   // where this throw would really come down along the crosshair line (its power, its angle, the real ground)
@@ -74,12 +75,12 @@ function assistedLaunch(power, rawBank, hMul, shake) {
   const Lx = S.lie.x + f.x * (D + u) + r.x * (side + v), Lz = S.lie.z + f.z * (D + u) + r.z * (side + v);
   // aim the release (and fine-tune its speed) so the real flight lands on that spot
   let h = S.heading + comp, spK = 1;
-  for (let k = 0; k < 5; k++) {
-    const P = predictPath(d, power, la, bankRad, h, spK), e = P.pts[P.pts.length - 1], [lx, lz] = P.toW(e[0], e[2]);
+  for (let k = 0; k < 12; k++) {
+    const P = predictPath(d, power, throwLA(power, spK), bankRad, h, spK), e = P.pts[P.pts.length - 1], [lx, lz] = P.toW(e[0], e[2]);   // the angle that passes through the crosshair at this speed
     const want = Math.atan2(Lx - S.lie.x, -(Lz - S.lie.z)), got = Math.atan2(lx - S.lie.x, -(lz - S.lie.z));
     let dA = want - got; dA = Math.atan2(Math.sin(dA), Math.cos(dA)); h += dA;
     const wantD = Math.hypot(Lx - S.lie.x, Lz - S.lie.z), gotD = Math.hypot(lx - S.lie.x, lz - S.lie.z);
-    if (gotD > 1) spK = clamp(spK * Math.pow(wantD / gotD, .8), .75, 1.3);
+    if (gotD > 1) spK = clamp(spK * Math.pow(wantD / gotD, .8), .6, 1.45);
     if (Math.abs(dA) < .002 && Math.abs(wantD - gotD) < .5) break;
   }
   lastGrade = { help: 1, q, R, off, D, Dt };

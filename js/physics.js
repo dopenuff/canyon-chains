@@ -77,7 +77,57 @@ let LAUNCH_SPK = 1; // set by the assist for one throw: fine distance correction
    normal view at this spot (so a cliff tee that starts looking down at the island doesn't throw into the ground).
    Swing length no longer changes the height: pull = power, swing bend = curve, the view = where it goes. */
 function loftDeg() { return (S.pitch - (S.pitchRef || 0)) * 57.3; }
-function throwLA(power) { return clamp(launchAngle(power, null) + loftDeg(), -12, 70); }
+// the launch angle comes from the crosshair (Daniel, Dec 24): when what it's on is within this throw's reach, the disc is
+// released so its flight passes through that point (gravity and lift included, like a sighted-in scope); beyond reach
+// it leaves straight along the crosshair line, so aiming higher throws higher
+const _la = { k: '', v: 0 };
+function throwLA(power, spK) {
+  spK = typeof spK === 'number' ? spK : LAUNCH_SPK;
+  const A = crossAim(), key = _ca.k + '|' + S.discIdx + '|' + power.toFixed(3) + '|' + spK.toFixed(3);
+  if (_la.k === key) return _la.v;
+  const d = DISCS[S.discIdx], ty = A.P.y - S.lie.y;
+  let la = A.la;
+  if (A.hd > 1) for (let k = 0; k < 12; k++) {
+    const pts = predictPath(d, power, la, 0, A.h, spK).pts; let y = null;
+    for (let i = 1; i < pts.length; i++) if (pts[i][0] >= A.hd) { const a = pts[i - 1], b = pts[i], t = (A.hd - a[0]) / ((b[0] - a[0]) || 1); y = a[1] + (b[1] - a[1]) * t; break; }
+    if (y == null) { if (la < A.la + 15) { la += 1.5; continue; } la = A.la; break; }   // lands short: loft it a little more (as a player would), or past that keep the crosshair line
+    const err = ty - y; if (Math.abs(err) < .03) break;
+    la = clamp(la + Math.atan2(err, A.hd) * 57.3, -12, 70);
+  }
+  _la.k = key; _la.v = clamp(la, -12, 70); return _la.v;
+}
+/* The crosshair is the exact aim, up and down included (Daniel, Dec 24). The view's centre ray is followed into the
+   world from just past the release point; the disc is released straight at the first thing it meets (the basket,
+   the ground, a tractor or wall) or, aimed at the sky, at a point far along the ray. */
+const _ca = { k: '', v: null };
+function crossAim() {
+  const o = camPos, dir = camLook.clone().sub(camPos).normalize(), R = new THREE.Vector3(S.lie.x, S.lie.y + 1.15, S.lie.z);
+  const key = [o.x, o.y, o.z, dir.x, dir.y, dir.z, R.x, R.z].map(v => v.toFixed(3)).join();
+  if (_ca.k === key) return _ca.v;
+  const s0 = Math.max(.5, (R.x - o.x) * dir.x + (R.y - o.y) * dir.y + (R.z - o.z) * dir.z + .6), q = new THREE.Vector3();
+  const bp = basketPos, bTop = bp.y + 1.5;
+  let P = null;
+  for (let s = s0; s <= 320; s += s < 60 ? .25 : .75) {
+    q.copy(o).addScaledVector(dir, s);
+    if (Math.hypot(q.x - bp.x, q.z - bp.z) < .55 && q.y > bp.y && q.y < bTop) { P = new THREE.Vector3(bp.x, q.y, bp.z); break; }   // on the basket: aim through its pole at that height
+    if (q.y < hAt(q.x, q.z) || collide(q, .05)) { P = q.clone(); break; }
+  }
+  if (!P) P = o.clone().addScaledVector(dir, 320);
+  const hx = P.x - R.x, hz = P.z - R.z, hd = Math.hypot(hx, hz);
+  _ca.k = key; _ca.v = { P, hd, h: hd > .3 ? Math.atan2(hx, -hz) : S.heading, la: Math.atan2(P.y - R.y, Math.max(hd, .3)) * 57.3 };
+  return _ca.v;
+}
+// where the crosshair starts at a new spot: on the chains for a putt, otherwise along the disc's natural launch line
+function aimDefault() {
+  const d = DISCS[S.discIdx], CV = H.cam || {}, back = CV.back || 1.7, up = CV.up || 1.75, D = CV.lookD || clamp(distToBasket(), 12, 60);
+  const dist = distToBasket(), relY = S.lie.y + 1.15;
+  let Dt, Ty;
+  if (dist < PUTT_RANGE) { Dt = Math.max(dist, 1); Ty = basketPos.y + .95; }
+  else { Dt = Math.min(dist, 60); Ty = relY + Math.tan((d.la + 2.4) / 57.3) * Dt; }
+  const cy = S.lie.y + up, Ly = cy + (Ty - cy) * (D + back) / (Dt + back);
+  const f = fwd(S.heading), tx = S.lie.x + f.x * D, tz = S.lie.z + f.z * D;
+  S.pitch = S.pitchRef = clamp(Math.atan((Ly - (S.lie.y + 1.5 + clamp(hAt(tx, tz) - S.lie.y, -12, 4) * .5)) / D), -.45, .6);
+}
 function launch(power, aimOff, bank, noComp, hMul, shake) {
   const d = DISCS[S.discIdx], over = puttScale(d) ? 0 : overpower(power), wob = clamp((shake || 0) * .8, 0, 1); // only a shaky swing costs distance; the risk zone (90-100%) costs accuracy, never distance
   // execution errors: a clean, in-control throw flies as planned; overpowering or a shaky swing sprays it
@@ -86,7 +136,7 @@ function launch(power, aimOff, bank, noComp, hMul, shake) {
   const curveAmp = over * Math.abs(bank) * (.6 + .4 * Math.random()) * eK;
   const intendedAim = aimOff; aimOff += aimErr * (1 + Math.abs(bank)); bank = clamp(bank + bankErr + Math.sign(bank) * curveAmp, -1, 1);
   const h = S.heading + aimOff + (noComp ? 0 : -bank * 0.5);
-  const sp = discSpeed(d, power) * LAUNCH_SPK * (lieKind(S.lie.x, S.lie.z) === 'trap' ? .89 : 1), f = fwd(h), laDeg = throwLA(power, hMul); // launch angle comes from the swing only, measured from the horizon; looking down a cliff no longer throws the disc into the ground // swing length sets launch angle, power adds a little
+  const sp = discSpeed(d, power) * LAUNCH_SPK * (lieKind(S.lie.x, S.lie.z) === 'trap' ? .89 : 1), f = fwd(h), laDeg = throwLA(power); // launch angle comes from the swing only, measured from the horizon; looking down a cliff no longer throws the disc into the ground // swing length sets launch angle, power adds a little
   shot = { over, wob, aimErr, bankErr, intendedAim, pow: power, tgt: meter.target, reach: meter.reach, hMul: laDeg, hLbl: heightLabel(laDeg, d.la + 3 * power), aim: aimOff, bank, d0: distToBasket(), lie: { x: S.lie.x, z: S.lie.z }, passD: 1e9, passY: 0 };
   flight.p.set(S.lie.x, S.lie.y + 1.15, S.lie.z).addScaledVector(f, .4);
   flight.over = over; flight.wob = wob;
@@ -233,8 +283,8 @@ function standSpot(x, z) {
 function nextLie(l) {
   const cap = H.cap || 9; if (S.strokes >= cap) { S.strokes = cap; return holeDone(true); }
   miniPath.push({ x: S.lie.x, z: S.lie.z }); S.prevLie = { ...S.lie }; setLie(l.x, l.z);
-  S.heading = headingTo(S.lie.x, S.lie.z); S.pitch = S.pitchRef = 0;
-  mode = 'aim'; camLerp = .05; autoDisc(); updateHud(); snap();
+  S.heading = headingTo(S.lie.x, S.lie.z);
+  mode = 'aim'; camLerp = .05; autoDisc(); aimDefault(); updateHud(); snap();
   if (lieKind(S.lie.x, S.lie.z) === 'trap') $('hint').textContent = lieName('trap') + ': throws go 20% shorter';
 }
 const NAMES = { '-3': 'Albatross', '-2': 'Eagle', '-1': 'Birdie', '0': 'Par', '1': 'Bogey', '2': 'Double bogey', '3': 'Triple bogey' };
