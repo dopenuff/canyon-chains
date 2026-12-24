@@ -53,7 +53,10 @@ function assistedLaunch(power, rawBank, hMul, shake) {
   // a bad throw gets no assist at all and flies on pure physics (Daniel): badly over- or underthrown or a bad
   // trajectory (its real carry more than 25% off what's needed), a wild throw overall, or a putt aimed off the chains
   const bad = lastPowerQ <= 0 || q < .3 || badAim;
-  if (!A.circle || bad) { lastGrade = { help: 0, q, D, Dt, bad }; launch(power, 0, rawBank * CURVE_K, true, null, shake); return lastGrade; }
+  if (!A.circle) { lastGrade = { help: 0, q, D, Dt, bad }; launch(power, 0, rawBank * CURVE_K, true, null, shake); return lastGrade; }   // Hard: the raw throw
+  // a poor throw gets no help with its distance, but it still leaves down the crosshair (Daniel, Dec 24: the crosshair
+  // is the aim): a straight-ish swing flies straight, and the disc's own turn and fade are taken out of the line
+  if (bad) { lastGrade = { help: 0, q, D, Dt, bad }; launch(power, curveComp(d, power, la, bank ? 0 : bankRad), bank * CURVE_K, true, null, shake); return lastGrade; }
   let comp = C0.c;
   // circle size: 25 ft across at 60 ft out, growing to 50 ft at 400 ft; closer than 60 ft it shrinks with the distance
   // (a 20 ft putt: 8 ft before the disc size). The more accurate the disc, the smaller it is: mid 0.75x, putter 0.5x (a 20 ft putt about 4 ft).
@@ -67,7 +70,7 @@ function assistedLaunch(power, rawBank, hMul, shake) {
   let side = 0;
   if (bank) { const c0 = curveComp(d, power, la, 0), P = predictPath(d, power, la, bankRad, S.heading + c0), e = P.pts[P.pts.length - 1], [x, z] = P.toW(e[0], e[2]); side = clamp(((x - S.lie.x) * r.x + (z - S.lie.z) * r.z) * .4, -.45 * D, .45 * D); }
   const hk = Math.abs(clamp(bank, -1, 1)), ang = Math.random() * Math.PI * 2, off = R * Math.pow(Math.random(), 1 + 3 * q);
-  const u = Math.cos(ang) * off * (1 + .8 * hk), v = Math.sin(ang) * off * (1 + .8 * hk);
+  const u = Math.cos(ang) * off * (1 + .8 * hk), v = Math.sin(ang) * off * (.25 + .5 * hk);   // the miss is mostly long or short: a straight throw stays on the crosshair line
   const Lx = S.lie.x + f.x * (D + u) + r.x * (side + v), Lz = S.lie.z + f.z * (D + u) + r.z * (side + v);
   // aim the release (and fine-tune its speed) so the real flight lands on that spot
   let h = S.heading + comp, spK = 1;

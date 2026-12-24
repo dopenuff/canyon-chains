@@ -3,7 +3,7 @@ const $ = id => document.getElementById(id);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
 const sst = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
-const G = 9.8, DT = 1 / 120, DISC_R = 0.15, FT = 3.281;
+const G = 9.8, DT = 1 / 120, DISC_R = 0.105, FT = 3.281;
 
 /* ---------- discs ---------- */
 const DISCS = [
