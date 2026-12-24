@@ -85,7 +85,10 @@ function treeHit(p, v, F) {
         const t = hy / T.sc; if (t < .2) continue;
         const R = ((1 - t) * .2 + .07) * T.rx; if (hd >= R) continue; core = hd / R;
       } else if (T.cyl) {   // dense woods (T.cyl): branches and undergrowth from 4 ft up, as wide as the crown, so a disc can't slip under the crowns
-        const R = .33 * T.rx; if (hy < 1.2 || hd >= R || Math.hypot(S.lie.x - T.x, S.lie.z - T.z) < R + 1) continue; core = hd / R;   // a disc lying under this tree can be thrown back out
+        // the leafy crown grabs a disc only where leaves are drawn (85% of the crown's reach, from a third of the height up);
+        // below it, only the undergrowth close round the trunk does (Daniel, Dec 24: no hits on throws that clearly miss)
+        const Rc = .33 * T.rx, R = hy > .33 * T.sc ? .85 * Rc : .5 * Rc;
+        if (hy < 1.2 || hd >= R || Math.hypot(S.lie.x - T.x, S.lie.z - T.z) < Rc + 1) continue; core = hd / R;   // a disc lying under this tree can be thrown back out
       } else {
         const R = .33 * T.rx, dd = Math.hypot(dx, p.y - (T.y + .64 * T.sc), dz); if (dd >= R) continue; core = dd / R;
       }

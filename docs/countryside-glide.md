@@ -61,3 +61,9 @@ Reworked Dec 23 to Daniel's first-person picture: the picture is the SECOND thro
 ## v37 (Dec 24): sharper S on every bend
 - Tractor bend about 17 ft further left, right bend about 25 ft further right, last curl tightened. Tractor moved to (44,318) to stay on the dirt about 30 ft from the right fence; the open gap inside the S and the level corridor shifted with the road.
 - Tests: drive heading 6-9 at 80-90% lands by the tractor (4-64, 310-360); right of the tractor (36,272) heading 18-22 at 70-80% with a slight right hook reaches the far side of the right bend, 213-239 ft out; left of the tractor needs a hard hook and ends at the start of the right bend, about 245 ft out; the third from the bend at 50-60% lands 2-34 ft from the well.
+
+## v38 (Dec 24): aim, false hits, par 5
+- Daniel: the crosshair is the aim; the hole should be a par 5; discs hit things they clearly miss.
+- Aim (js/assist.js): a throw graded poor still gets no help with distance, but it now leaves down the crosshair with the disc's own turn and fade taken out, and a straight-ish swing flies straight. Assisted misses are mostly long or short (side scatter cut to a quarter). Test from the bend, 72 throws: straight throws land 0-6 ft off the crosshair line at about 200 ft.
+- Hits (js/world.js, js/core.js): woods trees grab the disc only within 85% of the crown from a third of the height up, and within half the crown below it; DISC_R is a real 8.3 in disc (0.105 m). The tractor still stops a throw straight at it; cutting the inside of the S still ends in the woods.
+- Basket on the ground beside the well (wellAt), no raised basket; the green is levelled to the ground's own height (it was a 3 m pit that hid the basket from the approach). Par 5.

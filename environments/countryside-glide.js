@@ -40,11 +40,11 @@ const CG = {
   pickup: { c: [50, 702], w: 6.7, l: 19, h: 6.3 },
   animals: [['cow', 190, 120, .4], ['sheep', 170, 220, -.6], ['horse', 230, 320, .9], ['cow', 260, 420, -1.2]],
   well: { r: 2.7, wallH: 2.5, roofY: 4.6, roofH: 1.2, roofW: 7.5 },
-  basketLift: 1.3, margins: [],
+  basketLift: 0, wellAt: [-84, 678], margins: [],   // the basket stands on the ground beside the well (Dec 24), so putts aren't blocked by its roof
   // the road's rise and fall (feet, against y): down past the barn into a dip at the tractor, up over a crest
   // that hides the right bend, down again into the hollow at the well, then up the farmhouse knoll (Daniel, Dec 24: hills)
   profile: [[-200, 0], [0, 0], [90, -2], [200, -6], [300, -8], [380, -3], [445, 3], [520, -5], [600, -11], [672, -9], [780, -1], [900, 4]],
-  hills: [[-200, 120, 170, 34], [-230, 470, 190, 46], [260, 250, 190, 40], [340, 560, 170, 52], [-60, 900, 260, 40], [320, 860, 220, 48]],   // [x, y, radius, height] ft: rolling hills either side of the road
+  hills: [[-200, 120, 170, 34], [-230, 470, 190, 46], [260, 250, 190, 40], [340, 560, 170, 52], [-60, 980, 260, 40], [320, 860, 220, 48]],   // [x, y, radius, height] ft: rolling hills either side of the road
   flat: [[-52, 195, 78], [80, 780, 70]]    // [x, y, r] ft: level pads under the barn and the farmhouse
 };
 for (let x = -300; x <= 200; x += 34) CG.margins.push([x, 860 + (Math.abs(x) % 3) * 10]);   // trees behind the house and the patch
@@ -98,7 +98,7 @@ const cgInPoly = (P, x, y) => { let r = false; for (let i = 0, j = P.length - 1;
 CG.anchors = {
   lane: CG.lane.map(([x, y]) => cgP(x, y)),
   tractor: cgP(...CG.tractor.c), barn: cgP(...CG.barn.c), house: cgP(...CG.house.c), pickup: cgP(...CG.pickup.c),
-  well: cgP(...CG.basket), margins: CG.margins.map(p => cgP(...p)), bales: CG.bales.map(p => cgP(...p))
+  well: cgP(...CG.wellAt), margins: CG.margins.map(p => cgP(...p)), bales: CG.bales.map(p => cgP(...p))
 };
 CG.laneCoarse = CG.anchors.lane.filter((p, i, A) => i % 5 === 0 || i === A.length - 1);
 
@@ -187,11 +187,11 @@ function cgTrees() {
 }
 
 const COUNTRYSIDE_GLIDE = {
-  name: 'Countryside Glide', par: 4, wl: -50, camHalf: 29, cam: { back: 5.5, up: 2.9, lookD: 40 }, sunI: 4.2, hemiI: 1.7, exposure: 1.2, bloomT: .9,   // same camera as the first Cascade Falls (5.5 m behind, 2.9 m up, looking 40 m ahead); 58 deg across gives its pixels per degree
+  name: 'Countryside Glide', par: 5, wl: -50, camHalf: 29, cam: { back: 5.5, up: 2.9, lookD: 40 }, sunI: 4.2, hemiI: 1.7, exposure: 1.2, bloomT: .9,   // same camera as the first Cascade Falls (5.5 m behind, 2.9 m up, looking 40 m ahead); 58 deg across gives its pixels per degree
   tee: cgP(...CG.tee), basket: cgP(...CG.basket), line: CG.laneCoarse.concat([cgP(...CG.basket)]), center: cgP(-20, 380),
   bounds: [-418 / FT, 418 / FT, -1100 / FT, 150 / FT], fw: 9 / FT, greenR: 9, noDress: true, mowK: .7,
   obAt: cgOB, basketLift: CG.basketLift, discTrue: true, beaconThin: true, traps: [], beams: [], falls: [],
-  tip: 'Par 4. Drive to the tractor, slip past its right side by the fence (or hook hard round its left), then curl in to the well.',
+  tip: 'Par 5. Drive to the tractor, slip past its right side by the fence (or hook hard round its left), then curl in to the well.',
   hf(x, z) {
     const d = cgLaneD(x, z), xf = x * FT, yf = -z * FT, road = 5 + cgRoadH(yf) / FT;
     let h = road + .2 * fbm3(x * .05, 31, z * .05, 3) * sst(6, 14, d);
@@ -200,7 +200,9 @@ const COUNTRYSIDE_GLIDE = {
     for (const [hx, hy, r, a] of CG.hills) { const q = Math.hypot(xf - hx, yf - hy) / r; h += a / FT * Math.exp(-q * q * 1.6); }
     for (const [fx, fy, r] of CG.flat) { const q = Math.hypot(xf - fx, yf - fy); h += (5 + cgRoadH(fy) / FT - h) * (1 - sst(r * .7, r, q)); }
     const [wx, wz] = CG.anchors.well, dw = Math.hypot(x - wx, z - wz), [tx, tz] = cgP(...CG.tee), dt = Math.hypot(x - tx, z - tz);
-    h += (5 + cgRoadH(CG.basket[1]) / FT - h) * (1 - sst(9, 24, dw)) + (5 - h) * (1 - sst(3, 9, dt));   // level tee and green
+    if (CG.greenY == null) { CG.greenY = 0; const g0 = COUNTRYSIDE_GLIDE.hf(...cgP(...CG.basket)); CG.greenY = g0; }   // the green sits at the ground's own height there, no pit
+    if (CG.greenY) h += (CG.greenY - h) * (1 - sst(9, 24, dw));
+    h += (5 - h) * (1 - sst(3, 9, dt));   // level tee
     return h;
   },
   fog: ['#d8cbd2', .0006], fogSun: '#ffc890', sunCol: '#ffe4bc',
