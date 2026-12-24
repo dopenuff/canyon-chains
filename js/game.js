@@ -82,7 +82,7 @@ function buildBeacon(bp) {
     vertexShader: 'varying float vY;void main(){vY=position.y/160.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
     fragmentShader: 'uniform float uTime,uFade,uA;varying float vY;void main(){float a=uA*(1.-smoothstep(.55,1.,vY))*(.8+.2*sin(uTime*3.-vY*40.))*uFade;gl_FragColor=vec4(mix(vec3(1.,.32,.08),vec3(1.,.8,.3),vY),a);}'
   }));
-  g.add(mk(.45, .85), mk(1.3, .3));
+  if (H.beaconThin) g.add(mk(.1, .7), mk(.35, .16)); else g.add(mk(.45, .85), mk(1.3, .3));   // thin: a soft line of light, not a slab
   g.position.set(bp.x, bp.y + 1.6, bp.z); g.renderOrder = 5; beacon = g;
   return g;
 }
