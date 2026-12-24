@@ -15,7 +15,7 @@ Two AI helpers work in this repo. To avoid editing the same file, each owns its 
 
 Rules:
 - ChatGPT changes look only. It doesn't change flight, controls or scoring.
-- **Scale and layout belong to Claude (Daniel, Dec 23).** Claude sets where every object stands and how big it is: the road, barns, houses, tractors, fences, trees, rocks, the camera and the light levels. ChatGPT makes those objects look better at the size and place Claude set: better models, textures, bark, leaves, paint. Don't move, resize, add or remove objects, and don't change camera or tree sizes. Ask Claude in an issue if something should move.
+- **Claude now does the graphics too (Daniel, Dec 23: "Quit trying to save the graphics for ChatGPT, do them yourself").** Claude owns scale, layout, play and the look, including `environments/` and `a/`. Nothing waits for ChatGPT; if ChatGPT works here again, ask Claude in an issue first.
 - The scale standard is the first Cascade Falls (Dec 18): camera 5.5 m behind and 2.9 m above the disc, trees 10 to 18 m tall with canopies about half as wide, the disc at its real 21 cm.
 - In the hole files, keep the gameplay numbers as they are: `tee`, `basket`, `island`, `par`, `bounds`, `line`, `cap`, `pitch0`, `edge`. Terrain shape near the tee and island affects play, so ask before moving it.
 - Before pushing, pull the latest `main`. Each commit should leave the game working.
