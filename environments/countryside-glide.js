@@ -19,17 +19,17 @@ const CG = {
   tee: [0, 0], basket: [-70, 672],
   // a hard S: straight off the tee, a first curve with the barn on its left, a hard left round the tractor,
   // a hard right, then a hard left back to the well (Daniel's plan, Dec 23). y always increases along it.
-  road: [[0, -30], [0, 0], [0, 80], [22, 135], [46, 190], [26, 245], [-30, 285], [-55, 320], [-45, 370], [-5, 420], [55, 460], [105, 505], [115, 560], [80, 610], [10, 645], [-70, 672], [-95, 676]],
+  road: [[0, -30], [0, 0], [0, 80], [22, 135], [46, 190], [26, 245], [-38, 285], [-72, 322], [-60, 372], [-10, 420], [62, 458], [128, 502], [142, 560], [100, 615], [12, 650], [-70, 672], [-95, 676]],
   // dirt half-widths (ft) left and right of the centerline: narrow straights, wide bends (room to pass);
   // the whole turn round the tractor is dirt right up to the right fence
   halfL: y => 7 + cgG(y, 165, 35, 6) + cgG(y, 310, 40, 10) + cgG(y, 535, 40, 9) + cgG(y, 655, 30, 8),
   halfR0: y => 7 + cgG(y, 165, 35, 6) + cgG(y, 535, 40, 9) + cgG(y, 655, 30, 8),
   padChord: [200, 470],   // y range where the right fence runs straight across the turn: all dirt between it and the lane
-  tractor: { c: [30, 312], w: 6.5, l: 17, h: 9, k: 1.2 },     // parked on the dirt pad, loader toward the tee; ~20 ft gap to the right fence
+  tractor: { c: [44, 318], w: 6.5, l: 17, h: 9, k: 1.2 },     // parked on the dirt pad, loader toward the tee; ~20 ft gap to the right fence
   fenceH: 4, fenceOff: 3,                                      // fences stand 3 ft off the dirt edge
   rightFence: [-30, 600], leftFence: [250, 565],               // y ranges (ft) of each fence
   wall: { rows: [20, 42, 64], h: [36, 59], spread: [22, 32], bush: { h: 9, spread: 12 } },   // trees 3 deep behind each fence, bushes between; sized like the first Cascade Falls (10-18 m tall, canopy about half as wide)
-  overhang: [[30, 350, 34, 26]],                              // [x, y, h, spread]: a low-branched tree right behind the tractor (canopy from ~13 ft)
+  overhang: [[44, 356, 34, 26]],                              // [x, y, h, spread]: a low-branched tree right behind the tractor (canopy from ~13 ft)
   barn: { c: [-52, 195], w: 60, l: 96, wall: 20, ridge: 52 },   // a big working barn  // left of the first curve; big doors on the east wall face the road
   apron: [[-24, 152], [20, 128], [40, 222], [-24, 238]],       // dirt from the road into the barn doors
   bales: [[-90, 165], [-92, 181], [-88, 199]],
@@ -151,7 +151,7 @@ CG.wallTrees = () => {
   if (CG._wt) return CG._wt; const W = CG.wall, out = [], bush = [];
   const v = (x, y) => .5 + .5 * Math.sin(x * 1.7 + y * 2.3);
   for (const F of [CG.fenceR, CG.fenceL]) F.forEach(([x, y, nx, ny], i) => {
-    const gap = (tx, ty) => ty > 432 && ty < 518 && tx > -25 && tx < 50;   // the inside of the S past the tractor stays open, so a very good hook round the tractor's left can curl into the bend
+    const gap = (tx, ty) => ty > 432 && ty < 518 && tx > -10 && tx < 65;   // the inside of the S past the tractor stays open, so a very good hook round the tractor's left can curl into the bend
     W.rows.forEach((d, r) => { if ((i + r) % 3) return; const j = (r - 1) * 4, tx = x + nx * d + ny * j, ty = y + ny * d - nx * j; if (gap(tx, ty)) return;
       out.push([tx, ty, W.h[0] + (W.h[1] - W.h[0]) * v(x, y + r), W.spread[0] + (W.spread[1] - W.spread[0]) * v(y, x)]); });
     if (i % 2 === 0) for (const d of [6, 25, 47]) bush.push([x + nx * d, y + ny * d, W.bush.spread * (.8 + .4 * v(x + d, y)), W.bush.h * (.8 + .4 * v(y, x + d))]);
@@ -178,7 +178,7 @@ function cgTrees() {
     if (segD(jx, jy, CG.house.c, CG.basket) < 45 || segD(jx, jy, CG.basket, CG.patch.c) < 40) continue;   // the farmhouse looks out over the well to the sunflowers
     if (jx > -335 && jx < -250 && jy > 590 && jy < 840) continue;   // cornfield
     if (CG.drive.some((q, i, A) => i && segD(jx, jy, A[i - 1], q) < 30)) continue;
-    if (jy > 430 && jy < 525 && jx > -25 && jx < 50) continue;
+    if (jy > 430 && jy < 525 && jx > -10 && jx < 65) continue;
     if (jy > 190 && jy < 480 && jx > -20) { const fr = CG.fenceR.reduce((m, q) => Math.abs(q[1] - jy) < Math.abs(m[1] - jy) ? q : m); if (jx < fr[0] + 10) continue; }   // the open dirt yard round the tractor
     const [h, sp] = cascade(jx, jy); out.push(add(x, z, h / FT, sp / FT / .66));
   }
@@ -195,7 +195,7 @@ const COUNTRYSIDE_GLIDE = {
   hf(x, z) {
     const d = cgLaneD(x, z), xf = x * FT, yf = -z * FT, road = 5 + cgRoadH(yf) / FT;
     let h = road + .2 * fbm3(x * .05, 31, z * .05, 3) * sst(6, 14, d);
-    const keep = Math.max(cgSoftBox(xf, yf, -20, 150, 190, 480, 25), cgSoftBox(xf, yf, -30, 60, 425, 530, 25));   // the tractor pad and the gap past it stay level with the road (the 2R line)
+    const keep = Math.max(cgSoftBox(xf, yf, -20, 150, 190, 480, 25), cgSoftBox(xf, yf, -15, 75, 425, 530, 25));   // the tractor pad and the gap past it stay level with the road (the 2R line)
     h += (5 + 4 * (.5 + .5 * Math.sin(x * .021 + z * .013))) * (1 - Math.exp(-Math.max(0, d - 17) / 26)) * (1 - keep);   // banks climb away from the road, so it runs in a dip between them
     for (const [hx, hy, r, a] of CG.hills) { const q = Math.hypot(xf - hx, yf - hy) / r; h += a / FT * Math.exp(-q * q * 1.6); }
     for (const [fx, fy, r] of CG.flat) { const q = Math.hypot(xf - fx, yf - fy); h += (5 + cgRoadH(fy) / FT - h) * (1 - sst(r * .7, r, q)); }
