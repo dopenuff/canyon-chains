@@ -19,7 +19,7 @@ const CG = {
   tee: [0, 0], basket: [-70, 672],
   // a hard S: straight off the tee, a first curve with the barn on its left, a hard left round the tractor,
   // a hard right, then a hard left back to the well (Daniel's plan, Dec 23). y always increases along it.
-  road: [[0, -30], [0, 0], [0, 80], [14, 140], [30, 195], [15, 245], [-30, 285], [-55, 320], [-45, 370], [-5, 420], [55, 460], [105, 505], [115, 560], [80, 610], [10, 645], [-70, 672], [-95, 676]],
+  road: [[0, -30], [0, 0], [0, 80], [22, 135], [46, 190], [26, 245], [-30, 285], [-55, 320], [-45, 370], [-5, 420], [55, 460], [105, 505], [115, 560], [80, 610], [10, 645], [-70, 672], [-95, 676]],
   // dirt half-widths (ft) left and right of the centerline: narrow straights, wide bends (room to pass);
   // the whole turn round the tractor is dirt right up to the right fence
   halfL: y => 7 + cgG(y, 165, 35, 6) + cgG(y, 310, 40, 10) + cgG(y, 535, 40, 9) + cgG(y, 655, 30, 8),
@@ -31,7 +31,7 @@ const CG = {
   wall: { rows: [20, 42, 64], h: [36, 59], spread: [22, 32], bush: { h: 9, spread: 12 } },   // trees 3 deep behind each fence, bushes between; sized like the first Cascade Falls (10-18 m tall, canopy about half as wide)
   overhang: [[30, 350, 34, 26]],                              // [x, y, h, spread]: a low-branched tree right behind the tractor (canopy from ~13 ft)
   barn: { c: [-52, 195], w: 60, l: 96, wall: 20, ridge: 52 },   // a big working barn  // left of the first curve; big doors on the east wall face the road
-  apron: [[-24, 152], [12, 135], [26, 222], [-24, 238]],       // dirt from the road into the barn doors
+  apron: [[-24, 152], [20, 128], [40, 222], [-24, 238]],       // dirt from the road into the barn doors
   bales: [[-90, 165], [-92, 181], [-88, 199]],
   patch: { c: [-118, 640], w: 48, l: 70 },                     // a small sunflower garden right behind the well (barn-sized)
   house: { c: [80, 780], w: 62, l: 40, wall: 24, ridge: 40, ry: -1.25 },   // a wide two-storey farmhouse with a full porch   // faces the well and the sunflowers
@@ -40,11 +40,24 @@ const CG = {
   pickup: { c: [50, 702], w: 6.7, l: 19, h: 6.3 },
   animals: [['cow', 190, 120, .4], ['sheep', 170, 220, -.6], ['horse', 230, 320, .9], ['cow', 260, 420, -1.2]],
   well: { r: 2.7, wallH: 2.5, roofY: 4.6, roofH: 1.2, roofW: 7.5 },
-  basketLift: 1.3, hWell: 6, margins: []
+  basketLift: 1.3, margins: [],
+  // the road's rise and fall (feet, against y): down past the barn into a dip at the tractor, up over a crest
+  // that hides the right bend, down again into the hollow at the well, then up the farmhouse knoll (Daniel, Dec 24: hills)
+  profile: [[-200, 0], [0, 0], [90, -2], [200, -6], [300, -8], [380, -3], [445, 3], [520, -5], [600, -11], [672, -9], [780, -1], [900, 4]],
+  hills: [[-200, 120, 170, 34], [-230, 470, 190, 46], [260, 250, 190, 40], [340, 560, 170, 52], [-60, 900, 260, 40], [320, 860, 220, 48]],   // [x, y, radius, height] ft: rolling hills either side of the road
+  flat: [[-52, 195, 78], [80, 780, 70]]    // [x, y, r] ft: level pads under the barn and the farmhouse
 };
 for (let x = -300; x <= 200; x += 34) CG.margins.push([x, 860 + (Math.abs(x) % 3) * 10]);   // trees behind the house and the patch
 for (let y = 280; y <= 640; y += 30) for (let x = -320; x <= -150; x += 32) if (!(y > 620 && x > -260)) CG.margins.push([x + (y % 7) * 2, y + (x % 5)]);   // deep woods on the left, behind the left tree wall
 
+// 1 inside the box [x0,x1] x [y0,y1] (feet), fading to 0 over e feet outside it
+function cgSoftBox(x, y, x0, x1, y0, y1, e) { const dx = Math.max(x0 - x, 0, x - x1), dy = Math.max(y0 - y, 0, y - y1); return 1 - sst(0, e, Math.hypot(dx, dy)); }
+// road height (feet) along y: smooth cosine steps between the profile points
+function cgRoadH(y) {
+  const P = CG.profile; if (y <= P[0][0]) return P[0][1]; if (y >= P[P.length - 1][0]) return P[P.length - 1][1];
+  let i = 0; while (P[i + 1][0] < y) i++;
+  const t = (y - P[i][0]) / (P[i + 1][0] - P[i][0]); return P[i][1] + (P[i + 1][1] - P[i][1]) * (.5 - .5 * Math.cos(t * Math.PI));
+}
 /* the lane: Catmull-Rom through the points, sampled evenly (feet) */
 CG.lane = (() => {
   const c = new THREE.CatmullRomCurve3(CG.road.map(([x, y]) => new THREE.Vector3(x, 0, y)), false, 'centripetal');
@@ -177,22 +190,23 @@ const COUNTRYSIDE_GLIDE = {
   name: 'Countryside Glide', par: 4, wl: -50, camHalf: 29, cam: { back: 5.5, up: 2.9, lookD: 40 }, sunI: 4.2, hemiI: 1.7, exposure: 1.2, bloomT: .9,   // same camera as the first Cascade Falls (5.5 m behind, 2.9 m up, looking 40 m ahead); 58 deg across gives its pixels per degree
   tee: cgP(...CG.tee), basket: cgP(...CG.basket), line: CG.laneCoarse.concat([cgP(...CG.basket)]), center: cgP(-20, 380),
   bounds: [-418 / FT, 418 / FT, -1100 / FT, 150 / FT], fw: 9 / FT, greenR: 9, noDress: true, mowK: .7,
-  obAt: cgOB, basketLift: CG.basketLift, discTrue: true, traps: [], beams: [], falls: [],
+  obAt: cgOB, basketLift: CG.basketLift, discTrue: true, beaconThin: true, traps: [], beams: [], falls: [],
   tip: 'Par 4. Drive to the tractor, slip past its right side by the fence (or hook hard round its left), then curl in to the well.',
   hf(x, z) {
-    const d = cgLaneD(x, z), xf = x * FT, yf = -z * FT;
-    let h = 5 + .6 * Math.sin(yf / 260 + .4) + .2 * fbm3(x * .05, 31, z * .05, 3);
-    h += (3 + 3 * (.5 + .5 * Math.sin(x * .02 + z * .013))) * (1 - Math.exp(-Math.max(0, d - 30) / 45));   // gentle rise far from the road
-    const R = CG.rise, dr = Math.hypot(xf - R.c[0], yf - R.c[1]) / FT;
-    h += R.h * Math.exp(-(dr * dr) / (2 * R.r * R.r / FT / FT * .45));    // the farmhouse knoll
+    const d = cgLaneD(x, z), xf = x * FT, yf = -z * FT, road = 5 + cgRoadH(yf) / FT;
+    let h = road + .2 * fbm3(x * .05, 31, z * .05, 3) * sst(6, 14, d);
+    const keep = Math.max(cgSoftBox(xf, yf, -20, 150, 190, 480, 25), cgSoftBox(xf, yf, -30, 60, 425, 530, 25));   // the tractor pad and the gap past it stay level with the road (the 2R line)
+    h += (5 + 4 * (.5 + .5 * Math.sin(x * .021 + z * .013))) * (1 - Math.exp(-Math.max(0, d - 17) / 26)) * (1 - keep);   // banks climb away from the road, so it runs in a dip between them
+    for (const [hx, hy, r, a] of CG.hills) { const q = Math.hypot(xf - hx, yf - hy) / r; h += a / FT * Math.exp(-q * q * 1.6); }
+    for (const [fx, fy, r] of CG.flat) { const q = Math.hypot(xf - fx, yf - fy); h += (5 + cgRoadH(fy) / FT - h) * (1 - sst(r * .7, r, q)); }
     const [wx, wz] = CG.anchors.well, dw = Math.hypot(x - wx, z - wz), [tx, tz] = cgP(...CG.tee), dt = Math.hypot(x - tx, z - tz);
-    h += (CG.hWell - h) * (1 - sst(9, 24, dw)) + (5 - h) * (1 - sst(3, 9, dt));   // level tee and green
+    h += (5 + cgRoadH(CG.basket[1]) / FT - h) * (1 - sst(9, 24, dw)) + (5 - h) * (1 - sst(3, 9, dt));   // level tee and green
     return h;
   },
   fog: ['#d8cbd2', .0006], fogSun: '#ffc890', sunCol: '#ffe4bc',
   sunDir: [-.8, .3, -.4], vignette: .88, sat: 1.18, hemiSky: '#dcd8f2', hemiGround: '#6a7a3c',   // low golden sun ahead-left of the second throw, as in Daniel's picture
   skyPaint: { zenith: '#36477e', mid: '#7a74ae', low: '#e597a6', horizon: '#ffbf86', glow: '#ffd890', cloudLit: '#ffb38a', cloudMid: '#f09cb4', cloudDim: '#8f86bd' },
-  pal: { moss: .1 }, tint: { grass: [.72, 1.12, .55], ground: [.9, 1, .8], water: '#2a5a55', sky: '#ffffff' },
+  pal: { moss: .1 }, tint: { spec: .15, grass: [.72, 1.12, .55], ground: [.62, .5, .4], water: '#2a5a55', sky: '#ffffff' },
   forest: { n: 0, kind: 'round', palette: ['#4a7a2e'] },
   props(Hd) {
     obs.push(...cgColliders());
@@ -210,7 +224,7 @@ function cgScenery(Hd, trees) {
 
   // lane: packed dirt (Poly Haven forest_ground_04, CC0), wide in the bends, two worn ruts on the straights, dirt apron into the barn
   const dirtTex = tex('a/stony_dirt_path_diff.jpg', true), dirtNor = tex('a/stony_dirt_path_nor.jpg');   // Poly Haven stony_dirt_path, CC0
-  const dirt = new THREE.MeshStandardMaterial({ map: dirtTex, normalMap: dirtNor, normalScale: new THREE.Vector2(1.2, 1.2), color: C('#e6d2bc'), roughness: 1 }),
+  const dirt = new THREE.MeshStandardMaterial({ map: dirtTex, normalMap: dirtNor, normalScale: new THREE.Vector2(1.2, 1.2), color: C('#c4ab95'), roughness: 1, envMapIntensity: .35 }),
     rut = new THREE.MeshStandardMaterial({ map: dirtTex, normalMap: dirtNor, color: C('#9a8270'), roughness: 1, transparent: true, opacity: .55 });
   // soft fringe where the dirt meets the grass: a strip that fades from dirt to nothing, with grass-coloured flecks
   const fringeTex = (() => { const cv = document.createElement('canvas'); cv.width = 64; cv.height = 256; const c2 = cv.getContext('2d');
@@ -374,7 +388,7 @@ function cgScenery(Hd, trees) {
     for (const sg of [-1, 1]) for (let i = 0; i < 2; i++) {
       const [ax, ay] = gp[i], [bx, by] = gp[i + 1], len = Math.hypot(ax - bx, ay - by) * f + .25;
       const r = put(new THREE.BoxGeometry(len, .12, L * f + .5), rf, x + sg * (ax + bx) / 2 * f, y + (ay + by) / 2 * f + .08, z);
-      r.rotation.z = sg * Math.atan2(ay - by, ax - bx) * -1;
+      r.rotation.z = Math.atan2(by - ay, sg * (bx - ax));   // lie along the gable edge, sloping down to the eaves
     }
     const wh = M('#efe6d6', .7), ex = x + W / 2 * f + .03, dz0 = z - 6 * f;   // doors on the east wall, just north of the tee
     const door = new THREE.Group(); door.position.set(ex, y, dz0); door.rotation.y = Math.PI / 2; g.add(door);
@@ -456,8 +470,8 @@ function cgScenery(Hd, trees) {
     // flowering shrubs: clusters of pink, magenta and white blossoms on about half the bushes
     const FL = [], pal = ['#e0307a', '#c81d6a', '#f25a9a', '#ffffff', '#e8488e'];
     B.forEach(([xf, yf, sp, h]) => { if (rnd() > .5) return; const [x, y, z] = at(xf, yf), c0 = pal[(rnd() * pal.length) | 0];
-      for (let k = 0; k < 26; k++) { const a = rnd() * 6.3, e = rnd() * 1.2, r = sp * .5 * (.85 + rnd() * .2) / FT; FL.push([x + Math.cos(a) * Math.cos(e) * r, y + h * .45 / FT + Math.sin(e) * h * .5 / FT, z + Math.sin(a) * Math.cos(e) * r, rnd() < .9 ? c0 : '#fff4f8']); } });
-    const fm = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(.3, 0), new THREE.MeshStandardMaterial({ roughness: .7 }), FL.length);
+      for (let k = 0; k < 48; k++) { const a = rnd() * 6.3, e = rnd() * 1.2, r = sp * .5 * (.85 + rnd() * .2) / FT; FL.push([x + Math.cos(a) * Math.cos(e) * r, y + h * .45 / FT + Math.sin(e) * h * .5 / FT, z + Math.sin(a) * Math.cos(e) * r, rnd() < .9 ? c0 : '#fff4f8']); } });
+    const fm = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(.17, 1), new THREE.MeshStandardMaterial({ roughness: .7 }), FL.length);
     FL.forEach(([x, y, z, c], k) => { pv.set(x, y, z); s.setScalar(.7 + rnd() * .6); mt.compose(pv, q, s); fm.setMatrixAt(k, mt); fm.setColorAt(k, col.set(c)); });
     g.add(fm); }
   // grass tufts along the dirt edges and the lawns (Poly Haven grass_medium_01, CC0)

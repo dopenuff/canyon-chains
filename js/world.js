@@ -10,7 +10,7 @@ function loadHole(i) {
   setAtmosphere(H);
   const P = H.pal;
   TU.uWl.value = H.wl; TU.uMoss.value = P.moss;
-  { const T = H.tint || {}; TU.uRockT.value.set(...(T.rock || [1, 1, 1])); TU.uGroundT.value.set(...(T.ground || [1, 1, 1])); TU.uGrassT.value.set(...(T.grass || [1, 1, 1])); TU.uDry.value = T.dry || 0;
+  { const T = H.tint || {}; TU.uRockT.value.set(...(T.rock || [1, 1, 1])); TU.uGroundT.value.set(...(T.ground || [1, 1, 1])); TU.uGrassT.value.set(...(T.grass || [1, 1, 1])); TU.uSpec.value = T.spec ?? 1; TU.uDry.value = T.dry || 0;
     waterMat.color.copy(C(T.water || '#1d3a36')); waterMat.emissive.copy(C(T.water || '#000000')).multiplyScalar(T.glow || 0);
     skyMat.color.copy(C(T.sky || '#ffffff')); }
   if (H.cave) { TU.uCave.value.set(H.cave[0], H.cave[1], H.cave[2], H.cave[3]); TU.uCaveTop.value = H.cave[4]; TU.uSkyL.value.set(...H.sky1); }

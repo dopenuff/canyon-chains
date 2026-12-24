@@ -50,3 +50,10 @@ Reworked Dec 23 to Daniel's first-person picture: the picture is the SECOND thro
 - Inside of the S past the tractor's left is open (x -25..50, y 432..518), so a very good hook left of the tractor can curl into the bend.
 - Full-round test bot (greedy, Easy assist, 6 rounds): 4, 4, 6, 6, 6, 6. Rounds that took the road (drive to the pad, second throw to the right bend about 190 ft out, third to the well) made par 4; second throws short into the inside corner cost 1-2 extra.
 - Barn: board texture, white trim, windows, hayloft door. Far hazy hills. Leaves darker and bloom threshold .9 (H.bloomT) so sunlit leaves don't glow.
+
+## v36 (Dec 24): hills and a stronger first bend
+- Daniel: "If this course had hills, and more of a curve on the road it actually might be ok."
+- The road now rises and falls (CG.profile): down past the barn, a dip at the tractor, a crest after it that hides the right bend, then down into the hollow at the well. Banks climb away from the road on both sides, plus rolling hills (CG.hills). The tractor pad and the gap right of it stay level (cgSoftBox) so the 2R line still works.
+- The first bend past the barn is pushed out about 15 ft; the barn apron follows it. Barn roof panels fixed.
+- Tests: drive heading 4-8 at 80-90% lands by the tractor; 2R from (22,270) heading 16-20 at 75% with a slight right hook reaches the bend 3-10 ft off the road centre, about 210 ft out; the third at about 55% lands 25-35 ft from the well.
+- Look: thin soft beacon (H.beaconThin), terrain specular cut (tint.spec) so the grass no longer washes out facing the sun.

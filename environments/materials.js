@@ -66,7 +66,7 @@ const TU = {
   tRockD: { value: tex('a/rock_face_03_diff.jpg') }, tRockN: { value: tex('a/rock_face_03_nor.jpg') },
   tMossD: { value: tex('a/mossy_rock_diff.jpg') }, tGrassD: { value: tex('a/leafy_grass_diff.jpg') }, tGrassN: { value: tex('a/leafy_grass_nor.jpg') },
   tDirtD: { value: tex('a/forest_ground_04_diff.jpg') }, tBedD: { value: tex('a/river_small_rocks_diff.jpg') },
-  uRockT: { value: new THREE.Vector3(1, 1, 1) }, uGroundT: { value: new THREE.Vector3(1, 1, 1) }, uGrassT: { value: new THREE.Vector3(1, 1, 1) }, uDry: { value: 0 }
+  uRockT: { value: new THREE.Vector3(1, 1, 1) }, uGroundT: { value: new THREE.Vector3(1, 1, 1) }, uGrassT: { value: new THREE.Vector3(1, 1, 1) }, uDry: { value: 0 }, uSpec: { value: 1 }
 };
 function landMaterial() {
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .92, metalness: 0, envMapIntensity: .6 });
@@ -83,7 +83,7 @@ vec3 wn_=objectNormal;
 wn_=mat3(instanceMatrix)*wn_;
 #endif
 vWNrm=normalize(mat3(modelMatrix)*wn_);`);
-    sh.fragmentShader = `uniform sampler2D tDet,tRockD,tRockN,tMossD,tGrassD,tGrassN,tDirtD,tBedD;uniform float uWl,uMoss,uCaveTop,uDry;uniform vec4 uCave,uSkyL;uniform vec3 uRockT,uGroundT,uGrassT;
+    sh.fragmentShader = `uniform sampler2D tDet,tRockD,tRockN,tMossD,tGrassD,tGrassN,tDirtD,tBedD;uniform float uWl,uMoss,uCaveTop,uDry,uSpec;uniform vec4 uCave,uSkyL;uniform vec3 uRockT,uGroundT,uGrassT;
 varying vec3 vWPos;varying vec3 vWNrm;
 vec3 dec_(vec4 c){return pow(c.rgb,vec3(2.2));}\n` + sh.fragmentShader
       .replace('#include <map_fragment>', `vec3 N_=normalize(vWNrm);vec3 P_=vWPos;
@@ -111,6 +111,7 @@ float mouth_=smoothstep(uCave.w-16.,uCave.w,P_.z);
 col_*=mix(1.,max(mix(.08,1.,sk_),mouth_*.55),inC_);
 diffuseColor.rgb=col_;`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=mix(mix(.95,.8,rockW_),.28,wet_);')
+      .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.directSpecular*=uSpec;')
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
 {vec3 nX=texture2D(tRockN,P_.zy*.09).xyz*2.-1.,nY=texture2D(tRockN,P_.xz*.09).xyz*2.-1.,nZ=texture2D(tRockN,P_.xy*.09).xyz*2.-1.;
 vec3 a=vec3(nX.xy+N_.zy,abs(nX.z)*N_.x),b=vec3(nY.xy+N_.xz,abs(nY.z)*N_.y),c=vec3(nZ.xy+N_.xy,abs(nZ.z)*N_.z);
