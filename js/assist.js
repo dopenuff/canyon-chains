@@ -13,7 +13,7 @@ const ASSIST = {
   normal: { circle: 1.6, label: 'Normal' },
   hard: { circle: 0, label: 'Hard' }
 };
-const STRAIGHT_BEND = .12; // a swing bend this small is read as "meant to be straight"
+const STRAIGHT_BEND = .03; // only finger jitter this small counts as dead straight (Daniel, Dec 25: the straighter the line, the straighter the throw)
 let assistLvl = 'easy'; // default to the easier setting unless the player picks another
 try { assistLvl = localStorage.getItem('dgAssist3') || 'easy'; } catch (e) {}
 if (!ASSIST[assistLvl]) assistLvl = 'easy';
@@ -37,11 +37,14 @@ function intendedBank(raw) { return Math.abs(raw) < STRAIGHT_BEND ? 0 : raw; }
    full hook), so turning the view is how you bend it around something. Hard: no circle, the raw throw. */
 function assistedLaunch(power, rawBank, hMul, shake) {
   S.heading = crossAim().h;   // leave toward exactly what the crosshair is on (the camera sits a little to the side)
-  const d = DISCS[S.discIdx], bank = intendedBank(rawBank), bankRad = bankAngle(bank * CURVE_K), la = throwLA(power);
+  const d = DISCS[S.discIdx], bank = clamp(intendedBank(rawBank) * (.9 + .2 * power), -1, 1), bankRad = bankAngle(bank * CURVE_K), la = throwLA(power);
   const A = ASSIST[assistLvl], f = fwd(S.heading), r = { x: -f.z, z: f.x };
   // where this throw would really come down along the crosshair line (its power, its angle, the real ground)
   const carry = (p, a) => { const c = curveComp(d, p, a, bankRad), P = predictPath(d, p, a, bankRad, S.heading + c), e = P.pts[P.pts.length - 1], [x, z] = P.toW(e[0], e[2]); return { c, D: Math.max(1, (x - S.lie.x) * f.x + (z - S.lie.z) * f.z) }; };
-  const C0 = carry(power, la), D = C0.D, Dft = D * FT;
+  // Daniel (Dec 25): a hook costs distance by how hard it's hooked; a straight throw goes 5% further than a slight
+  // curve and 25% further than a full hook. The hooked carry is set from the straight one.
+  const hookK = bank ? 1 / (1 + .05 * clamp(Math.abs(bank) / .1, 0, 1) + .2 * Math.abs(bank)) : 1;
+  const C0 = carry(power, la), D = bank ? (() => { const c = curveComp(d, power, la, 0), P = predictPath(d, power, la, 0, S.heading + c), e = P.pts[P.pts.length - 1], [x, z] = P.toW(e[0], e[2]); return Math.max(1, (x - S.lie.x) * f.x + (z - S.lie.z) * f.z) * hookK; })() : C0.D, Dft = D * FT;
   // the distance to aim for: the hole, or as far as this angle can go when the hole is out of reach
   // a putt must pass through the chains, not land at the foot of the pole, so its target is a little past the basket
   // (PUTT_OVER): the right putt carries past the hole if it misses (Daniel: the putter overthrows its target).
@@ -57,7 +60,7 @@ function assistedLaunch(power, rawBank, hMul, shake) {
   if (!A.circle) { lastGrade = { help: 0, q, D, Dt, bad }; launch(power, 0, rawBank * CURVE_K, true, null, shake); return lastGrade; }   // Hard: the raw throw
   // a poor throw gets no help with its distance, but it still leaves down the crosshair (Daniel, Dec 24: the crosshair
   // is the aim): a straight-ish swing flies straight, and the disc's own turn and fade are taken out of the line
-  if (bad) { lastGrade = { help: 0, q, D, Dt, bad }; launch(power, curveComp(d, power, la, bank ? 0 : bankRad), bank * CURVE_K, true, null, shake); return lastGrade; }
+  if (bad) { lastGrade = { help: 0, q, D, Dt, bad }; LAUNCH_SPK = Math.pow(hookK, .4); launch(power, curveComp(d, power, la, bank ? 0 : bankRad), bank * CURVE_K, true, null, shake); LAUNCH_SPK = 1; return lastGrade; }   // the hook still costs its distance
   let comp = C0.c;
   // circle size: 25 ft across at 60 ft out, growing to 50 ft at 400 ft; closer than 60 ft it shrinks with the distance
   // (a 20 ft putt: 8 ft before the disc size). The more accurate the disc, the smaller it is: mid 0.75x, putter 0.5x (a 20 ft putt about 4 ft).
@@ -69,7 +72,11 @@ function assistedLaunch(power, rawBank, hMul, shake) {
   // fade taken out, where would it come down? A high, soft hook bends much more than a low, hard one. The landing
   // spot keeps 40% of that bend, so it lands to the side of the crosshair by an amount that follows the physics.
   let side = 0;
-  if (bank) { const c0 = curveComp(d, power, la, 0), P = predictPath(d, power, la, bankRad, S.heading + c0), e = P.pts[P.pts.length - 1], [x, z] = P.toW(e[0], e[2]); side = clamp(((x - S.lie.x) * r.x + (z - S.lie.z) * r.z) * .4, -.45 * D, .45 * D); }
+  if (bank) { const c0 = curveComp(d, power, la, 0), P = predictPath(d, power, la, bankRad, S.heading + c0), e = P.pts[P.pts.length - 1], [x, z] = P.toW(e[0], e[2]); side = clamp(((x - S.lie.x) * r.x + (z - S.lie.z) * r.z) * (D / Math.max(1, Math.hypot(x - S.lie.x, z - S.lie.z))), -.6 * D, .6 * D); }   // the whole bend the tilt really gives (no pull back toward the crosshair), scaled to the hook's shorter carry
+  // a crooked line always shows: at least a quarter of the bend times the distance off to that side (a 25 ft putt
+  // drawn 30% crooked lands about 2 ft wide and misses; 6% crooked stays in the chains). Putters bend little in the air,
+  // so this is what makes a putt's line matter (Daniel: the only challenge in putting is throwing it straight).
+  if (bank) { const minSide = Math.abs(bank) * D * .25; if (Math.abs(side) < minSide) side = Math.sign(bank) * minSide; }
   const hk = Math.abs(clamp(bank, -1, 1)), ang = Math.random() * Math.PI * 2, off = R * Math.pow(Math.random(), 1 + 3 * q);
   const u = Math.cos(ang) * off * (1 + .8 * hk), v = Math.sin(ang) * off * (.25 + .5 * hk);   // the miss is mostly long or short: a straight throw stays on the crosshair line
   const Lx = S.lie.x + f.x * (D + u) + r.x * (side + v), Lz = S.lie.z + f.z * (D + u) + r.z * (side + v);
