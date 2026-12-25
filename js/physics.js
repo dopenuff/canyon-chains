@@ -90,7 +90,7 @@ function throwLA(power, spK) {
   if (A.hd > 1) for (let k = 0; k < 12; k++) {
     const pts = predictPath(d, power, la, 0, A.h, spK).pts; let y = null;
     for (let i = 1; i < pts.length; i++) if (pts[i][0] >= A.hd) { const a = pts[i - 1], b = pts[i], t = (A.hd - a[0]) / ((b[0] - a[0]) || 1); y = a[1] + (b[1] - a[1]) * t; break; }
-    if (y == null) { if (la < A.la + 15) { la += 1.5; continue; } la = A.la; break; }   // lands short: loft it a little more (as a player would), or past that keep the crosshair line
+    if (y == null) { if (la < A.la + 15) { la += 1.5; continue; } la = A.onBasket ? Math.max(A.la, d.la) : A.la; break; }   // a putt that can't reach still leaves level and flies, never dives at the ground   // lands short: loft it a little more (as a player would), or past that keep the crosshair line
     const err = ty - y; if (Math.abs(err) < .03) break;
     la = clamp(la + Math.atan2(err, A.hd) * 57.3, -12, 70);
   }
@@ -106,15 +106,15 @@ function crossAim() {
   if (_ca.k === key) return _ca.v;
   const s0 = Math.max(.5, (R.x - o.x) * dir.x + (R.y - o.y) * dir.y + (R.z - o.z) * dir.z + .6), q = new THREE.Vector3();
   const bp = basketPos, bTop = bp.y + 1.5;
-  let P = null;
+  let P = null, onB = false;
   for (let s = s0; s <= 320; s += s < 60 ? .25 : .75) {
     q.copy(o).addScaledVector(dir, s);
-    if (Math.hypot(q.x - bp.x, q.z - bp.z) < .55 && q.y > bp.y && q.y < bTop) { P = new THREE.Vector3(bp.x, q.y, bp.z); break; }   // on the basket: aim through its pole at that height
+    if (Math.hypot(q.x - bp.x, q.z - bp.z) < .55 && q.y > bp.y && q.y < bTop) { P = new THREE.Vector3(bp.x, q.y, bp.z); onB = true; break; }   // on the basket: aim through its pole at that height
     if (q.y < hAt(q.x, q.z) || collide(q, .05)) { P = q.clone(); break; }
   }
   if (!P) P = o.clone().addScaledVector(dir, 320);
   const hx = P.x - R.x, hz = P.z - R.z, hd = Math.hypot(hx, hz);
-  _ca.k = key; _ca.v = { P, hd, h: hd > .3 ? Math.atan2(hx, -hz) : S.heading, la: Math.atan2(P.y - R.y, Math.max(hd, .3)) * 57.3 };
+  _ca.k = key; _ca.v = { P, hd, onBasket: onB, h: hd > .3 ? Math.atan2(hx, -hz) : S.heading, la: Math.atan2(P.y - R.y, Math.max(hd, .3)) * 57.3 };
   return _ca.v;
 }
 // where the crosshair starts at a new spot: on the chains for a putt, otherwise along the disc's natural launch line
@@ -123,8 +123,10 @@ function aimDefault() {
   const dist = distToBasket(), relY = S.lie.y + 1.15;
   let Dt, Ty;
   if (dist < PUTT_RANGE) { Dt = Math.max(dist, 1); Ty = basketPos.y + .95; }
-  else { Dt = Math.min(dist, 60); Ty = relY + Math.tan((d.la + 2.4) / 57.3) * Dt; }
-  const cy = S.lie.y + up, Ly = cy + (Ty - cy) * (D + back) / (Dt + back);
+  const cy = S.lie.y + up;
+  let Ly;
+  if (dist < PUTT_RANGE) Ly = cy + (Ty - cy) * (D + back) / (Dt + back);
+  else Ly = cy + Math.tan((d.la + 3) / 57.3) * (D + back);   // the view ray itself rises at the disc's natural launch angle (as before Dec 24: la + 3 deg at full power)
   const f = fwd(S.heading), tx = S.lie.x + f.x * D, tz = S.lie.z + f.z * D;
   S.pitch = S.pitchRef = clamp(Math.atan((Ly - (S.lie.y + 1.5 + clamp(hAt(tx, tz) - S.lie.y, -12, 4) * .5)) / D), -.45, .6);
 }

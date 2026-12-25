@@ -43,7 +43,7 @@ function assistedLaunch(power, rawBank, hMul, shake) {
   const carry = (p, a) => { const c = curveComp(d, p, a, bankRad), P = predictPath(d, p, a, bankRad, S.heading + c), e = P.pts[P.pts.length - 1], [x, z] = P.toW(e[0], e[2]); return { c, D: Math.max(1, (x - S.lie.x) * f.x + (z - S.lie.z) * f.z) }; };
   // Daniel (Dec 25): a hook costs distance by how hard it's hooked; a straight throw goes 5% further than a slight
   // curve and 25% further than a full hook. The hooked carry is set from the straight one.
-  const hookK = bank ? 1 / (1 + .05 * clamp(Math.abs(bank) / .1, 0, 1) + .2 * Math.abs(bank)) : 1;
+  const hookK = 1 / (1 + .25 * clamp((Math.abs(bank) - .05) / .95, 0, 1));   // a nearly straight line keeps nearly all its distance (Dec 25 fix)
   const C0 = carry(power, la), D = bank ? (() => { const c = curveComp(d, power, la, 0), P = predictPath(d, power, la, 0, S.heading + c), e = P.pts[P.pts.length - 1], [x, z] = P.toW(e[0], e[2]); return Math.max(1, (x - S.lie.x) * f.x + (z - S.lie.z) * f.z) * hookK; })() : C0.D, Dft = D * FT;
   // the distance to aim for: the hole, or as far as this angle can go when the hole is out of reach
   // a putt must pass through the chains, not land at the foot of the pole, so its target is a little past the basket
@@ -76,7 +76,8 @@ function assistedLaunch(power, rawBank, hMul, shake) {
   // a crooked line always shows: at least a quarter of the bend times the distance off to that side (a 25 ft putt
   // drawn 30% crooked lands about 2 ft wide and misses; 6% crooked stays in the chains). Putters bend little in the air,
   // so this is what makes a putt's line matter (Daniel: the only challenge in putting is throwing it straight).
-  if (bank) { const minSide = Math.abs(bank) * D * .25; if (Math.abs(side) < minSide) side = Math.sign(bank) * minSide; }
+  if (bank) { const minSide = Math.abs(bank) * D * [.3, .25, .18][S.discIdx];   // the putter is the most accurate, the driver a little less (Daniel, Dec 25)
+    if (Math.abs(side) < minSide) side = Math.sign(bank) * minSide; }
   const hk = Math.abs(clamp(bank, -1, 1)), ang = Math.random() * Math.PI * 2, off = R * Math.pow(Math.random(), 1 + 3 * q);
   const u = Math.cos(ang) * off * (1 + .8 * hk), v = Math.sin(ang) * off * (.25 + .5 * hk);   // the miss is mostly long or short: a straight throw stays on the crosshair line
   const Lx = S.lie.x + f.x * (D + u) + r.x * (side + v), Lz = S.lie.z + f.z * (D + u) + r.z * (side + v);
